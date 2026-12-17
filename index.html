@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026 採用個体カレンダー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  /* ===== 色（明るい画面）：ひだまりの草原（ワカクサ本島のイメージ） ===== */
+  :root {
+    --bg: #fbf7e2;        /* ひだまりのクリーム色の背景 */
+    --card: #ffffff;      /* マスの背景 */
+    --line: #dbe7a4;      /* 枠線（やわらかい黄緑） */
+    --accent: #3f8219;    /* 草の緑（見出し・ボタン） */
+    --text: #3a3f17;      /* 文字 */
+    --muted: #8f9a5e;     /* うすい文字・× の色 */
+    --slot: #eef5cf;      /* スクショ枠の背景 */
+    --none-bg: #e7e3d0;   /* 採用なしの枠の背景（空の枠と見分けるため、緑ではなく灰色がかった色） */
+    --shade: rgba(30, 30, 8, 0.85);  /* 大きく見る画面の暗い幕 */
+  }
+  /* ===== 色（暗い画面）：夕暮れの草原 ===== */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1f1d0e;
+      --card: #2a2914;
+      --line: #4a4d24;
+      --accent: #b9e07a;
+      --text: #f3f1d8;
+      --muted: #8e9163;
+      --slot: #33361a;
+      --none-bg: #45432f;
+      --shade: rgba(10, 10, 2, 0.88);
+    }
+  }
+
+  /* 太さは親から受け継がせる（基本は Heavy 800） */
+  html, body {
+    font-family: "M PLUS 1p", sans-serif;
+    font-weight: 800;
+  }
+  h1, h2, h3, button { font-weight: inherit; font-family: inherit; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px;
+  }
+
+  /* ===== 上の見出し ===== */
+  header {
+    max-width: 1000px;
+    margin: 0 auto 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1 { margin: 0; font-size: 24px; color: var(--accent); }
+  .btn {
+    border: none;
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 15px;
+    background: var(--accent);
+    color: var(--bg);
+    cursor: pointer;
+  }
+  .btn.sub {
+    background: transparent;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+  }
+
+  /* ===== 12か月のマス（カレンダー風） ===== */
+  /* 月は「段」に分けて並べる。どのポケモンの枠も同じ大きさになるよう、
+     3匹の月は1段まるごと使う（段の分け方は JavaScript の packRows で決める） */
+  .grid {
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+  .line {
+    display: flex;
+    justify-content: center;   /* 段が埋まらないときは真ん中に寄せる */
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .month {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 10px;
+  }
+  .month h2 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    color: var(--accent);
+  }
+  /* 「○月」の横の季節のマーク（春＝桜・夏＝太陽・秋＝もみじ・冬＝雪） */
+  .month h2 { display: flex; align-items: center; gap: 4px; }
+  .season { width: 18px; height: 18px; flex-shrink: 0; }
+  /* その月のポケモンの枠を並べる（横にいくつ並べるかは JavaScript で決める） */
+  .slots {
+    display: grid;
+    gap: 8px;
+  }
+  .slot { min-width: 0; }
+
+  /* スクショを入れる枠 */
+  .pic {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: 10px;
+    background: var(--slot);
+    border: 2px dashed var(--line);
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: var(--muted);
+  }
+  .pic.has { border-style: solid; }
+  /* 画像は「見せる部分」に合わせて位置と大きさを JavaScript で決める */
+  .pic img { position: absolute; display: block; max-width: none; }
+  .pic .hint { font-size: 12px; font-weight: 700; line-height: 1.4; text-align: center; padding: 4px; }
+  .pic .hint b { display: block; font-size: 22px; font-weight: inherit; }
+  /* 採用なしの枠：灰色の背景・実線の枠・濃い × と「採用なし」の文字 */
+  .pic.none {
+    background: var(--none-bg);
+    border: 2px solid var(--text);
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pic .batsu {
+    font-size: min(64px, 70cqw);
+    line-height: 1;
+    color: var(--text);
+  }
+  .pic .batsu.pop { animation: pop 0.25s ease-out; }   /* 押したときにポンと出る */
+  .pic .batsu-label { font-size: 12px; font-weight: 700; color: var(--text); }
+  .pic { container-type: inline-size; }   /* × の大きさを枠の幅に合わせるため */
+  @keyframes pop {
+    0%   { transform: scale(0.3); opacity: 0; }
+    70%  { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+
+  .name {
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .none-btn {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    border: 1.5px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 0;
+    cursor: pointer;
+  }
+  .none-btn:active { transform: scale(0.95); }
+  /* 押してある状態：濃い色でぬりつぶす */
+  .none-btn.on { background: var(--text); color: var(--card); border-color: var(--text); }
+
+  /* ===== 大きく見る画面・まとめ画像の画面 ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--shade);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .overlay img {
+    max-width: 100%;
+    max-height: calc(100vh - 140px);
+    border-radius: 12px;
+    object-fit: contain;
+  }
+  .overlay .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .overlay .note { color: #fff; font-size: 12px; font-weight: 700; text-align: center; }
+
+  /* ===== 見せる部分を選ぶ画面 ===== */
+  .frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--slot);
+    outline: 3px solid var(--accent);
+    touch-action: none;   /* 指でずらしたときに画面ごと動かないようにする */
+    cursor: grab;
+    flex-shrink: 0;
+  }
+  .frame img {
+    position: absolute;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  .zoom { align-items: center; color: #fff; font-size: 13px; font-weight: 700; }
+  .zoom input { width: 180px; accent-color: var(--accent); }
+
+  footer { max-width: 1000px; margin: 20px auto 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>2026 採用個体カレンダー</h1>
+  <button class="btn" id="makeImage">🖼 まとめ画像を作る</button>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<footer>
+  枠をタップするとスクショを選べます。採用しなかったポケモンは「採用なし」を押すと × になります。<br>
+  スクショはこのブラウザの中だけに保存されます（ほかのスマホやパソコンからは見えません）。
+</footer>
+
+<!-- スクショを選ぶための見えない部品 -->
+<input type="file" id="fileInput" accept="image/*" hidden>
+
+<!-- スクショを大きく見る画面 -->
+<div class="overlay" id="viewer">
+  <img id="viewerImg" alt="">
+  <div class="row">
+    <button class="btn" id="viewerEdit">見せる部分を選ぶ</button>
+    <button class="btn sub" id="viewerChange">画像を変える</button>
+    <button class="btn sub" id="viewerDelete">画像を消す</button>
+    <button class="btn sub" id="viewerClose">閉じる</button>
+  </div>
+</div>
+
+<!-- 見せる部分を選ぶ画面 -->
+<div class="overlay" id="editor">
+  <div class="note">指でずらして、まとめ画像に入れる部分を選んでね（2本指で大きさも変えられます）</div>
+  <div class="frame" id="editFrame"><img id="editImg" alt=""></div>
+  <div class="row zoom">
+    <span>小さく</span>
+    <input type="range" id="editZoom" min="0" max="1000" step="1">
+    <span>大きく</span>
+  </div>
+  <div class="row">
+    <button class="btn sub" id="editFit">全体を入れる</button>
+    <button class="btn sub" id="editReset">はじめの位置</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="editOk">決定</button>
+    <button class="btn sub" id="editCancel">やめる</button>
+  </div>
+</div>
+
+<!-- まとめ画像の画面 -->
+<div class="overlay" id="exporter">
+  <img id="exportImg" alt="まとめ画像">
+  <div class="note" id="exportNote">保存できないときは、画像を長押しして「写真に保存」</div>
+  <div class="row">
+    <button class="btn" id="exportShare">𝕏 に投稿する</button>
+    <a class="btn sub" id="exportSave" style="text-decoration:none">画像を保存</a>
+    <button class="btn sub" id="exportClose">閉じる</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 月ごとのポケモン（2026年に実装されたもの）
+// 名前を変えたいときは、ここだけ書き換えればよい
+// ============================================================
+const MONTHS = [
+  { m: 1,  mons: ['ツボツボ'] },
+  { m: 2,  mons: ['アブリー'] },
+  { m: 3,  mons: ['オンバット'] },
+  { m: 4,  mons: ['ラティアス', 'ミュウ', 'サンド'] },
+  { m: 5,  mons: ['チゴラス', 'ジジーロン'] },
+  { m: 6,  mons: ['ラティオス'] },
+  { m: 7,  mons: ['ナエトル', 'ヒコザル', 'ポッチャマ'] },
+  { m: 8,  mons: ['ルチャブル', 'キャプテンピカチュウ', 'カヌチャン'] },
+  { m: 9,  mons: ['ミュウツー'] },
+  { m: 10, mons: ['タマゲタケ', 'ムウマ', 'ハロウィンイーブイ'] },
+  { m: 11, mons: ['モンメン'] },
+  { m: 12, mons: ['ヒスイガーディ', 'ユキハミ', 'ホリデーリオル'] },
+];
+const YEAR = 2026;
+
+// X に投稿するときの文章とタグ（タグを増やすときは [] の中に , で区切って足す）
+// 例: const POST_TAGS = ['ポケスリ', '採用個体'];   ← # は付けなくてよい
+const POST_TEXT = `${YEAR} 採用個体カレンダー`;
+const POST_TAGS = ['2026年実装個体を振り返る'];
+// 投稿の最後に付けるツールのリンク（見た人が自分でも作れるように）
+const TOOL_URL = 'https://pksl-2026-saiyou.vercel.app';
+// まとめ画像のファイル名
+const IMAGE_NAME = `${YEAR}-saiyou.jpg`;
+
+// ============================================================
+// 保存のしくみ（IndexedDB ＝ ブラウザの中の大きめの保存場所）
+// 1匹ごとに次のものを入れる
+//   img: 画像データ / none: 採用なしかどうか / w, h: 画像の横と縦の大きさ
+//   ox, oy: 見せる部分の位置（0 = 左・上の端、1 = 右・下の端）/ z: 拡大の倍率（1 = 枠にちょうど）
+// ============================================================
+const DB_NAME = 'pksl-2026-saiyou';
+const STORE = 'slots';
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbGetAll() {
+  return new Promise((resolve, reject) => {
+    const out = {};
+    const tx = db.transaction(STORE, 'readonly');
+    const req = tx.objectStore(STORE).openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if (c) { out[c.key] = c.value; c.continue(); } else resolve(out);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbPut(key, value) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(value, key);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// 画面に出している状態（キー → { img, none, w, h, ox, oy, z, url }）
+const state = {};
+const keyOf = (m, name) => `${m}-${name}`;
+
+// ============================================================
+// 季節のマーク（ページとまとめ画像の両方で同じ形を描く）
+// 絵文字は機種で見た目が変わるので、形を自分で決めて描いている
+// 1つのマーク ＝ 部品のならび。部品は「形(d)・ぬる色(fill) か 線の色(stroke)・回す角度(rot)」
+// ============================================================
+const SEASON_ICONS = {
+  // 春：桜（花びら5枚を72度ずつ回して並べる）
+  spring: [
+    { d: 'M12 12C9.2 9.4 9 4.6 10.9 2.6L12 4.1L13.1 2.6C15 4.6 14.8 9.4 12 12Z', fill: '#f29bb8', rot: [0, 72, 144, 216, 288] },
+    { d: 'M10.4 12a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z', fill: '#e2648c' },
+  ],
+  // 夏：太陽（まるい本体と、45度ずつの光）
+  summer: [
+    { d: 'M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z', fill: '#f6a821' },
+    { d: 'M12 1.6V4.4', stroke: '#f6a821', w: 2.2, rot: [0, 45, 90, 135, 180, 225, 270, 315] },
+  ],
+  // 秋：もみじ
+  autumn: [
+    { d: 'M12 1.5L13.6 5.5L16.5 4.5L15.8 8.6L20.5 7.5L18.6 11.2L22 12.6L17 15.4L17.8 17.6L13 16.6L12.8 22L11.2 22L11 16.6L6.2 17.6L7 15.4L2 12.6L5.4 11.2L3.5 7.5L8.2 8.6L7.5 4.5L10.4 5.5Z', fill: '#e0552b' },
+  ],
+  // 冬：雪の結晶（枝のついた線を60度ずつ回して6本）
+  winter: [
+    { d: 'M12 12V2.6M12 5.6L9.7 3.8M12 5.6L14.3 3.8M12 8.7L10.1 7.3M12 8.7L13.9 7.3', stroke: '#5fa8dc', w: 1.8, rot: [0, 60, 120, 180, 240, 300] },
+  ],
+};
+// 月 → 季節（3〜5月が春、6〜8月が夏、9〜11月が秋、12〜2月が冬）
+function seasonOf(m) {
+  if (m >= 3 && m <= 5) return 'spring';
+  if (m >= 6 && m <= 8) return 'summer';
+  if (m >= 9 && m <= 11) return 'autumn';
+  return 'winter';
+}
+// ページ用：マークを SVG（＝形を数字で書いた画像）にする
+function seasonSvg(m) {
+  const parts = SEASON_ICONS[seasonOf(m)].map(p => (p.rot || [0]).map(r =>
+    `<path d="${p.d}" transform="rotate(${r} 12 12)" ` +
+    (p.fill ? `fill="${p.fill}"` : `fill="none" stroke="${p.stroke}" stroke-width="${p.w}" stroke-linecap="round" stroke-linejoin="round"`) +
+    '/>').join('')).join('');
+  return `<svg class="season" viewBox="0 0 24 24" aria-hidden="true">${parts}</svg>`;
+}
+// まとめ画像用：マークを (x, y) に size の大きさで描く
+function drawSeason(ctx, m, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 24, size / 24);
+  for (const p of SEASON_ICONS[seasonOf(m)]) {
+    for (const r of p.rot || [0]) {
+      ctx.save();
+      ctx.translate(12, 12); ctx.rotate(r * Math.PI / 180); ctx.translate(-12, -12);
+      const path = new Path2D(p.d);
+      if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(path); }
+      else {
+        ctx.strokeStyle = p.stroke; ctx.lineWidth = p.w;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.stroke(path);
+      }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+
+// 見せる部分のはじめの位置（横はまん中、縦は少し上寄り、枠にちょうど）
+const DEFAULT_POS = { ox: 0.5, oy: 0.35, z: 1 };
+const ZOOM_MAX = 3;
+
+// キー → その月のポケモンの数（枠の形を決めるのに使う）
+const countOf = {};
+for (const { m, mons } of MONTHS) for (const name of mons) countOf[keyOf(m, name)] = mons.length;
+
+// まとめ画像での枠1つの大きさ（ポケモンの数 n で横幅が変わる）
+// ページの枠も、見せる部分を選ぶ画面も、この形に合わせる
+function slotSize(n) {
+  const inner = monthWidth(n) - C.pad * 2;
+  return { w: (inner - C.slotGap * (n - 1)) / n, h: C.picH };
+}
+// まとめ画像での、ポケモン n 匹の月のマスの横幅（1匹分 × n ＋ すき間）
+function monthWidth(n) {
+  return C.cellW * n + C.gap * (n - 1);
+}
+
+// 月を「段」に分ける。1段に入るのはポケモン cap 匹分まで（月の順番は変えない）
+// 例（cap=3）: [1月,2月,3月] [4月] [5月,6月] [7月] [8月] [9月] [10月] [11月,12月]
+function packRows(cap) {
+  const rows = [];
+  let cur = [], used = 0;
+  for (const month of MONTHS) {
+    const w = Math.min(month.mons.length, cap);
+    if (used + w > cap && cur.length) { rows.push(cur); cur = []; used = 0; }
+    cur.push(month);
+    used += w;
+  }
+  if (cur.length) rows.push(cur);
+  return rows;
+}
+const UNITS = 3;  // まとめ画像の1段：ポケモン3匹分
+// ページの1段：パソコンは3匹分、スマホは2匹分（スマホの3匹の月は 2匹＋1匹 の2行になる）
+const phoneQuery = window.matchMedia('(max-width: 640px)');
+const pageUnits = () => phoneQuery.matches ? 2 : 3;
+
+// 枠（横 fw・縦 fh）の中に画像をどう置くかを計算する
+// 返すのは、画像の横幅・縦幅と、左上の位置
+function placement(iw, ih, fw, fh, pos) {
+  const cover = Math.max(fw / iw, fh / ih);   // 枠をちょうど埋める倍率
+  const s = cover * (pos.z ?? 1);
+  const dw = iw * s, dh = ih * s;
+  return {
+    dw, dh,
+    left: (fw - dw) * (pos.ox ?? DEFAULT_POS.ox),
+    top: (fh - dh) * (pos.oy ?? DEFAULT_POS.oy),
+  };
+}
+// いちばん小さくしたとき（画像全体が枠に入るとき）の倍率
+function minZoom(iw, ih, fw, fh) {
+  return Math.min(fw / iw, fh / ih) / Math.max(fw / iw, fh / ih);
+}
+
+// ============================================================
+// 画面を作る
+// ============================================================
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  const cap = pageUnits();
+  for (const row of packRows(cap)) {
+    // 1段分の入れもの
+    const line = document.createElement('div');
+    line.className = 'line';
+    grid.append(line);
+    for (const { m, mons } of row) {
+      const card = document.createElement('section');
+      card.className = 'month';
+      card.innerHTML = `<h2>${m}月${seasonSvg(m)}</h2>`;
+      // マスの横幅：ポケモン1匹分の幅 × 匹数（段の幅を cap 等分して計算）
+      const w = Math.min(mons.length, cap);
+      card.style.flex = `0 0 calc((100% - ${(cap - 1) * 12}px) / ${cap} * ${w} + ${(w - 1) * 12}px)`;
+      card.style.minWidth = '0';
+      const slots = document.createElement('div');
+      slots.className = 'slots';
+      slots.style.gridTemplateColumns = `repeat(${w}, minmax(0, 1fr))`;
+
+      for (const name of mons) {
+        const key = keyOf(m, name);
+        const s = state[key] || {};
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+
+        // スクショの枠：画像あり／×／まだ空 の3通り
+        const pic = document.createElement('button');
+        pic.className = 'pic';
+        // 枠の形を、まとめ画像の枠と同じにする（ページで見た通りに画像に入る）
+        const size = slotSize(mons.length);
+        pic.style.aspectRatio = `${size.w} / ${size.h}`;
+        if (s.none) {
+          pic.classList.add('none');
+          // 今押したところだけ、× がポンと出る動きを付ける
+          const pop = key === justToggled ? ' pop' : '';
+          pic.innerHTML = `<span class="batsu${pop}">×</span><span class="batsu-label">採用なし</span>`;
+        } else if (s.url) {
+          pic.classList.add('has');
+          const img = document.createElement('img');
+          img.src = s.url;
+          img.alt = name;
+          // 選んだ「見せる部分」の位置に置く（枠の大きさに対する % で指定）
+          const p = placement(s.w, s.h, size.w, size.h, s);
+          img.style.width = (p.dw / size.w * 100) + '%';
+          img.style.height = (p.dh / size.h * 100) + '%';
+          img.style.left = (p.left / size.w * 100) + '%';
+          img.style.top = (p.top / size.h * 100) + '%';
+          pic.append(img);
+        } else {
+          pic.innerHTML = '<span class="hint"><b>＋</b>スクショ</span>';
+        }
+        pic.addEventListener('click', () => {
+          if (s.url && !s.none) openViewer(key);
+          else if (!s.none) pickImage(key);
+        });
+
+        const label = document.createElement('div');
+        label.className = 'name';
+        label.textContent = name;
+
+        // 採用なし（×）の切り替えボタン
+        const noneBtn = document.createElement('button');
+        noneBtn.className = 'none-btn' + (s.none ? ' on' : '');
+        noneBtn.textContent = s.none ? '✓ 採用なし' : '採用なし';
+        noneBtn.addEventListener('click', () => toggleNone(key));
+
+        slot.append(pic, label, noneBtn);
+        slots.append(slot);
+      }
+      card.append(slots);
+      line.append(card);
+    }
+  }
+}
+// スマホとパソコンの幅が切りかわったら（画面を回したときなど）並べ直す
+phoneQuery.addEventListener('change', render);
+
+// ============================================================
+// スクショを選ぶ → 小さくして保存
+// ============================================================
+let pickingKey = null;
+const fileInput = document.getElementById('fileInput');
+
+function pickImage(key) {
+  pickingKey = key;
+  fileInput.value = '';
+  fileInput.click();
+}
+
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files[0];
+  if (!file || !pickingKey) return;
+  const key = pickingKey;
+  pickingKey = null;
+  const blob = await shrinkImage(file, 1400);  // 長い辺を1400pxまでに縮めて容量を節約
+  const dims = await imageSize(blob);
+  await saveSlot(key, { img: blob, none: false, ...dims, ...DEFAULT_POS });
+  render();
+  openEditor(key);  // 入れたらすぐ「見せる部分を選ぶ」画面を開く
+});
+
+// 画像の横と縦の大きさを調べる
+async function imageSize(blob) {
+  const url = URL.createObjectURL(blob);
+  const img = await loadImage(url);
+  URL.revokeObjectURL(url);
+  return { w: img.width, h: img.height };
+}
+
+// 画像を縮める（JPEG にして保存容量を小さくする）
+async function shrinkImage(file, maxSide) {
+  const img = await loadImage(URL.createObjectURL(file));
+  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+}
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+// 1匹分を保存して、画面用の状態も更新する
+async function saveSlot(key, value) {
+  const old = state[key];
+  if (old && old.url) URL.revokeObjectURL(old.url);
+  const data = {
+    img: value.img || null,
+    none: !!value.none,
+    w: value.w, h: value.h,
+    ox: value.ox ?? DEFAULT_POS.ox,
+    oy: value.oy ?? DEFAULT_POS.oy,
+    z: value.z ?? DEFAULT_POS.z,
+  };
+  state[key] = { ...data, url: data.img ? URL.createObjectURL(data.img) : null };
+  await dbPut(key, data);
+}
+
+// 採用なし（×）の切り替え。× にしても画像と見せる部分は消さずに残しておく
+let justToggled = null;  // 今「採用なし」を押したポケモン（× の動きを付けるため）
+async function toggleNone(key) {
+  const s = state[key] || {};
+  await saveSlot(key, { ...s, none: !s.none });
+  justToggled = key;
+  render();
+  justToggled = null;
+}
+
+// ============================================================
+// スクショを大きく見る画面
+// ============================================================
+let viewingKey = null;
+const viewer = document.getElementById('viewer');
+
+function openViewer(key) {
+  viewingKey = key;
+  document.getElementById('viewerImg').src = state[key].url;
+  viewer.classList.add('show');
+}
+function closeViewer() { viewer.classList.remove('show'); viewingKey = null; }
+
+document.getElementById('viewerClose').onclick = closeViewer;
+document.getElementById('viewerEdit').onclick = () => { const k = viewingKey; closeViewer(); openEditor(k); };
+document.getElementById('viewerChange').onclick = () => { const k = viewingKey; closeViewer(); pickImage(k); };
+document.getElementById('viewerDelete').onclick = async () => {
+  if (!confirm('この画像を消しますか？')) return;
+  await saveSlot(viewingKey, { img: null, none: false });
+  closeViewer();
+  render();
+};
+
+// ============================================================
+// 見せる部分を選ぶ画面
+// ============================================================
+const editor = document.getElementById('editor');
+const editFrame = document.getElementById('editFrame');
+const editImg = document.getElementById('editImg');
+const editZoom = document.getElementById('editZoom');
+let edit = null;  // 編集中のもの { key, fw, fh, zmin, ox, oy, z }
+
+function openEditor(key) {
+  const s = state[key];
+  if (!s || !s.url) return;
+  const size = slotSize(countOf[key]);
+  // 枠を画面に入るいちばん大きな大きさにする（形はまとめ画像の枠と同じ）
+  const ratio = size.w / size.h;
+  const maxH = window.innerHeight - 280;
+  const maxW = window.innerWidth - 40;
+  let fh = Math.max(160, maxH);
+  let fw = fh * ratio;
+  if (fw > maxW) { fw = maxW; fh = fw / ratio; }
+  editFrame.style.width = fw + 'px';
+  editFrame.style.height = fh + 'px';
+  editImg.src = s.url;
+  edit = { key, fw, fh, zmin: minZoom(s.w, s.h, size.w, size.h), ox: s.ox, oy: s.oy, z: s.z };
+  drawEdit();
+  editor.classList.add('show');
+}
+
+// 編集中の画像を、今の位置と大きさで表示し直す
+function drawEdit() {
+  const s = state[edit.key];
+  edit.z = Math.min(ZOOM_MAX, Math.max(edit.zmin, edit.z));
+  const p = placement(s.w, s.h, edit.fw, edit.fh, edit);
+  editImg.style.width = p.dw + 'px';
+  editImg.style.height = p.dh + 'px';
+  editImg.style.left = p.left + 'px';
+  editImg.style.top = p.top + 'px';
+  // つまみの位置（倍率をなめらかに動かせるよう、対数で 0〜1000 に直す）
+  editZoom.value = Math.round(Math.log(edit.z / edit.zmin) / Math.log(ZOOM_MAX / edit.zmin) * 1000) || 0;
+}
+
+// 指（またはマウス）でずらす。2本指ならつまんで大きさを変える
+const pointers = new Map();
+let pinchStart = null;
+editFrame.addEventListener('pointerdown', e => {
+  editFrame.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) pinchStart = { dist: pinchDist(), z: edit.z };
+});
+editFrame.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId) || !edit) return;
+  const prev = pointers.get(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size >= 2 && pinchStart) {
+    edit.z = pinchStart.z * pinchDist() / pinchStart.dist;
+  } else {
+    const s = state[edit.key];
+    const p = placement(s.w, s.h, edit.fw, edit.fh, edit);
+    const roomX = edit.fw - p.dw, roomY = edit.fh - p.dh;
+    if (Math.abs(roomX) > 0.5) edit.ox = clamp01(edit.ox + (e.clientX - prev.x) / roomX);
+    if (Math.abs(roomY) > 0.5) edit.oy = clamp01(edit.oy + (e.clientY - prev.y) / roomY);
+  }
+  drawEdit();
+});
+const endPointer = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; };
+editFrame.addEventListener('pointerup', endPointer);
+editFrame.addEventListener('pointercancel', endPointer);
+// パソコンのマウスホイールでも大きさを変えられる
+editFrame.addEventListener('wheel', e => {
+  e.preventDefault();
+  edit.z *= e.deltaY < 0 ? 1.08 : 1 / 1.08;
+  drawEdit();
+}, { passive: false });
+
+function pinchDist() {
+  const [a, b] = [...pointers.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y) || 1;
+}
+function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+
+editZoom.addEventListener('input', () => {
+  edit.z = edit.zmin * Math.pow(ZOOM_MAX / edit.zmin, editZoom.value / 1000);
+  drawEdit();
+});
+document.getElementById('editFit').onclick = () => { edit.z = edit.zmin; edit.ox = 0.5; edit.oy = 0.5; drawEdit(); };
+document.getElementById('editReset').onclick = () => { Object.assign(edit, DEFAULT_POS); drawEdit(); };
+document.getElementById('editCancel').onclick = () => { editor.classList.remove('show'); edit = null; };
+document.getElementById('editOk').onclick = async () => {
+  const s = state[edit.key];
+  await saveSlot(edit.key, { ...s, ox: edit.ox, oy: edit.oy, z: edit.z });
+  editor.classList.remove('show');
+  edit = null;
+  render();
+};
+
+// ============================================================
+// まとめ画像（12か月分を1枚の画像にする）
+// ============================================================
+const C = {
+  margin: 40, gap: 20, cellW: 340, head: 50, picH: 300, nameH: 56, pad: 12, top: 130, bottom: 50, slotGap: 8,
+};
+
+async function makeSummary() {
+  // 画像に使うフォントの読み込みを待つ
+  await document.fonts.load('800 40px "M PLUS 1p"');
+  await document.fonts.load('700 18px "M PLUS 1p"');
+
+  const css = getComputedStyle(document.documentElement);
+  const col = n => css.getPropertyValue(n).trim();
+  const cellH = C.head + C.picH + C.nameH + C.pad;
+  const rows = packRows(UNITS);
+  const W = C.margin * 2 + monthWidth(UNITS);
+  const H = C.top + cellH * rows.length + C.gap * (rows.length - 1) + C.bottom;
+
+  // それぞれの月のマスをどこに置くか決める（段が埋まらないときは真ん中に寄せる）
+  const places = [];
+  rows.forEach((row, r) => {
+    const units = row.reduce((sum, mo) => sum + mo.mons.length, 0);
+    let x = C.margin + (monthWidth(UNITS) - monthWidth(units)) / 2;
+    const y = C.top + r * (cellH + C.gap);
+    for (const month of row) {
+      const boxW = monthWidth(month.mons.length);
+      places.push({ month, x, y, boxW });
+      x += boxW + C.gap;
+    }
+  });
+
+  // なるべく大きく描く。ただし X は縦横 4096 ピクセルより大きい画像を自動で縮めて
+  // ぼやけるので、縦がそれを超えない倍率にする
+  const S = Math.min(2, 4096 / H);
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+  const ctx = cv.getContext('2d');
+  ctx.scale(S, S);
+
+  // 背景とタイトル
+  ctx.fillStyle = col('--bg');
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = col('--accent');
+  ctx.font = '800 48px "M PLUS 1p"';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${YEAR} 採用個体カレンダー`, W / 2, C.top / 2 + 6);
+
+  for (const { month: { m, mons }, x, y, boxW } of places) {
+    // マスの背景
+    roundRect(ctx, x, y, boxW, cellH, 18);
+    ctx.fillStyle = col('--card'); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = col('--line'); ctx.stroke();
+
+    // 「○月」
+    ctx.fillStyle = col('--accent');
+    ctx.font = '800 28px "M PLUS 1p"';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${m}月`, x + 16, y + C.head / 2 + 6);
+    // 「○月」の横に季節のマーク
+    const monthW = ctx.measureText(`${m}月`).width;
+    drawSeason(ctx, m, x + 16 + monthW + 6, y + C.head / 2 + 6 - 11, 22);
+
+    // ポケモンごとの枠
+    const sw = slotSize(mons.length).w;
+    for (let j = 0; j < mons.length; j++) {
+      const name = mons[j];
+      const s = state[keyOf(m, name)] || {};
+      const sx = x + C.pad + j * (sw + C.slotGap);
+      const sy = y + C.head;
+
+      ctx.save();
+      roundRect(ctx, sx, sy, sw, C.picH, 12);
+      ctx.fillStyle = col('--slot'); ctx.fill();
+      ctx.clip();
+      if (s.none) {
+        // ページと同じ見た目：灰色の背景に濃い × と「採用なし」
+        ctx.fillStyle = col('--none-bg');
+        ctx.fillRect(sx, sy, sw, C.picH);
+        ctx.fillStyle = col('--text');
+        ctx.font = `800 ${Math.min(120, sw * 0.8)}px "M PLUS 1p"`;
+        ctx.textAlign = 'center';
+        ctx.fillText('×', sx + sw / 2, sy + C.picH / 2 - 10);
+        ctx.font = '700 18px "M PLUS 1p"';
+        ctx.fillText('採用なし', sx + sw / 2, sy + C.picH / 2 + Math.min(60, sw * 0.4) + 6);
+      } else if (s.url) {
+        const img = await loadImage(s.url);
+        // 選んだ「見せる部分」の通りに入れる
+        const p = placement(img.width, img.height, sw, C.picH, s);
+        ctx.drawImage(img, sx + p.left, sy + p.top, p.dw, p.dh);
+      } else {
+        ctx.fillStyle = col('--muted');
+        ctx.font = '700 18px "M PLUS 1p"';
+        ctx.textAlign = 'center';
+        ctx.fillText('―', sx + sw / 2, sy + C.picH / 2);
+      }
+      ctx.restore();
+
+      // 名前（長いときは2行にする）
+      ctx.fillStyle = col('--text');
+      ctx.textAlign = 'center';
+      drawName(ctx, name, sx + sw / 2, sy + C.picH + C.nameH / 2, sw);
+    }
+  }
+
+  // X に載せられる大きさ（5MB）に収まるよう、JPEG の画質を少しずつ下げる
+  let quality = 0.92, blob;
+  do {
+    blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', quality));
+    quality -= 0.08;
+  } while (blob.size > 4.8 * 1024 * 1024 && quality > 0.5);
+  return blob;
+}
+
+// 角の丸い四角の形を作る
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// 名前を書く。1行に入らなければ真ん中で2行に分ける
+function drawName(ctx, name, cx, cy, maxW) {
+  ctx.font = '700 20px "M PLUS 1p"';
+  if (ctx.measureText(name).width <= maxW) {
+    ctx.fillText(name, cx, cy);
+    return;
+  }
+  const half = Math.ceil(name.length / 2);
+  const lines = [name.slice(0, half), name.slice(half)];
+  let size = 18;
+  ctx.font = `700 ${size}px "M PLUS 1p"`;
+  while (size > 12 && Math.max(...lines.map(l => ctx.measureText(l).width)) > maxW) {
+    size--;
+    ctx.font = `700 ${size}px "M PLUS 1p"`;
+  }
+  ctx.fillText(lines[0], cx, cy - size * 0.6);
+  ctx.fillText(lines[1], cx, cy + size * 0.6);
+}
+
+// まとめ画像の画面を開く
+let exportBlob = null;
+const exporter = document.getElementById('exporter');
+document.getElementById('makeImage').onclick = async () => {
+  const btn = document.getElementById('makeImage');
+  btn.disabled = true; btn.textContent = '作っています…';
+  try {
+    exportBlob = await makeSummary();
+    const url = URL.createObjectURL(exportBlob);
+    document.getElementById('exportImg').src = url;
+    document.getElementById('exportSave').href = url;
+    document.getElementById('exportSave').download = IMAGE_NAME;
+    document.getElementById('exportNote').textContent = '保存できないときは、画像を長押しして「写真に保存」';
+    exporter.classList.add('show');
+  } finally {
+    btn.disabled = false; btn.textContent = '🖼 まとめ画像を作る';
+  }
+};
+// 投稿する文章（本文 ＋ タグ）を作る
+function postText() {
+  const tags = POST_TAGS.map(t => '#' + t.replace(/^#/, '')).join(' ');
+  const lines = [POST_TEXT];
+  if (tags) lines.push(tags);
+  lines.push(TOOL_URL);
+  return lines.join('\n');
+}
+
+// 「𝕏 に投稿する」ボタン
+document.getElementById('exportShare').onclick = async () => {
+  const file = new File([exportBlob], IMAGE_NAME, { type: 'image/jpeg' });
+
+  // スマホなど：共有メニューに画像と文章を渡す → メニューで X を選ぶ
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: postText() }); }
+    catch (e) { /* 共有をやめたときは何もしない */ }
+    return;
+  }
+
+  // パソコンなど共有メニューが使えないとき：
+  // 画像を保存してから、文章が入った X の投稿画面を開く（画像は自分で添付する）
+  document.getElementById('exportSave').click();
+  window.open('https://x.com/intent/post?text=' + encodeURIComponent(postText()), '_blank');
+  document.getElementById('exportNote').textContent =
+    '画像を保存しました。開いた X の投稿画面で、画像のボタンから保存した画像を添付してね';
+};
+document.getElementById('exportClose').onclick = () => exporter.classList.remove('show');
+
+// ============================================================
+// はじめに：保存してあるものを読み込んで画面を作る
+// ============================================================
+(async () => {
+  try {
+    db = await openDB();
+    const saved = await dbGetAll();
+    for (const [key, v] of Object.entries(saved)) {
+      // 前の作りで保存した画像には大きさの記録がないので、ここで調べる
+      if (v.img && !v.w) Object.assign(v, await imageSize(v.img));
+      state[key] = {
+        img: v.img, none: v.none, w: v.w, h: v.h,
+        ox: v.ox ?? DEFAULT_POS.ox, oy: v.oy ?? DEFAULT_POS.oy, z: v.z ?? DEFAULT_POS.z,
+        url: v.img ? URL.createObjectURL(v.img) : null,
+      };
+    }
+  } catch (e) {
+    alert('保存場所を開けませんでした。プライベートブラウズでは保存できないことがあります。');
+  }
+  render();
+})();
+</script>
+</body>
+</html>

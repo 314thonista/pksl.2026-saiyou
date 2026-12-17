@@ -1,0 +1,5 @@
+.env*
+.vercel/
+README.md
+サイトを開く.bat
+公開手順.md
