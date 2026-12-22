@@ -558,7 +558,7 @@ const POST_TAGS = ['2026年実装個体を振り返る'];
 // 投稿の最後に付けるツールのリンク（見た人が自分でも作れるように）
 const TOOL_URL = 'https://pksl-2026-saiyou.vercel.app';
 // まとめ画像のファイル名
-const IMAGE_NAME = `${YEAR}-saiyou.jpg`;
+function exportImageName(blob) { return `${YEAR}-saiyou.${blob.type === 'image/png' ? 'png' : 'jpg'}`; }
 
 // ============================================================
 // 保存のしくみ（IndexedDB ＝ ブラウザの中の大きめの保存場所）
@@ -951,7 +951,7 @@ fileInput.addEventListener('change', async () => {
   const key = pickingKey;
   pickingKey = null;
   try {
-    const blob = await shrinkImage(file, 1400);
+    const blob = file; // 元画像を再圧縮せず保存
     const dims = await imageSize(blob);
     await saveSlot(key, { img: blob, none: false, ...dims, ...DEFAULT_POS });
     render();
@@ -964,22 +964,14 @@ fileInput.addEventListener('change', async () => {
 // 画像の横と縦の大きさを調べる
 async function imageSize(blob) {
   const url = URL.createObjectURL(blob);
-  const img = await loadImage(url);
-  URL.revokeObjectURL(url);
-  return { w: img.width, h: img.height };
+  try {
+    const img = await loadImage(url);
+    return { w: img.naturalWidth, h: img.naturalHeight };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
-// 画像を縮める（JPEG にして保存容量を小さくする）
-async function shrinkImage(file, maxSide) {
-  const img = await loadImage(URL.createObjectURL(file));
-  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(img.src);
-  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
-}
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -1218,6 +1210,8 @@ async function makeSummary() {
   cv.height = Math.round(H * S);
   const ctx = cv.getContext('2d');
   ctx.scale(S, S);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   ctx.fillStyle = '#fff8e8';
   ctx.fillRect(0, 0, W, H);
@@ -1316,13 +1310,52 @@ async function makeSummary() {
     }
   }
 
-  // X に載せられる大きさ（5MB）に収まるよう、JPEG の画質を少しずつ下げる
-  let quality = 0.92, blob;
-  do {
-    blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', quality));
-    quality -= 0.08;
-  } while (blob.size > 4.8 * 1024 * 1024 && quality > 0.5);
-  return blob;
+  return encodeForX(cv);
+}
+
+// X投稿向け: 5MB以下でPNGを優先し、必要な場合だけJPEGにする。
+const X_MAX_IMAGE_BYTES = 5_000_000;
+function encodeCanvas(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (!blob || blob.type !== type) reject(new Error('画像のエンコードに失敗しました'));
+      else resolve(blob);
+    }, type, quality);
+  });
+}
+async function encodeForX(canvas) {
+  const png = await encodeCanvas(canvas, 'image/png');
+  if (png.size <= X_MAX_IMAGE_BYTES) return png;
+  let source = canvas;
+  try {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const maximum = await encodeCanvas(source, 'image/jpeg', 1);
+      if (maximum.size <= X_MAX_IMAGE_BYTES) return maximum;
+      let best = await encodeCanvas(source, 'image/jpeg', 0);
+      if (best.size <= X_MAX_IMAGE_BYTES) {
+        let low = 0, high = 1000;
+        while (high - low > 1) {
+          const mid = Math.floor((low + high) / 2);
+          const candidate = await encodeCanvas(source, 'image/jpeg', mid / 1000);
+          if (candidate.size <= X_MAX_IMAGE_BYTES) { best = candidate; low = mid; }
+          else high = mid;
+        }
+        return best;
+      }
+      if (source !== canvas) { source.width = 1; source.height = 1; }
+      const ratio = Math.pow(0.8, attempt + 1);
+      source = document.createElement('canvas');
+      source.width = Math.max(1, Math.floor(canvas.width * ratio));
+      source.height = Math.max(1, Math.floor(canvas.height * ratio));
+      const ctx = source.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, 0, 0, source.width, source.height);
+    }
+    throw new Error('5MB以内の画像を生成できませんでした');
+  } finally {
+    if (source !== canvas) { source.width = 1; source.height = 1; }
+  }
 }
 
 // 角の丸い四角の形を作る
@@ -1357,18 +1390,25 @@ function drawName(ctx, name, cx, cy, maxW) {
 
 // まとめ画像の画面を開く
 let exportBlob = null;
+let exportUrl = null;
 const exporter = document.getElementById('exporter');
 document.getElementById('makeImage').onclick = async () => {
   const btn = document.getElementById('makeImage');
   btn.disabled = true; btn.textContent = '作っています…';
   try {
     exportBlob = await makeSummary();
-    const url = URL.createObjectURL(exportBlob);
-    document.getElementById('exportImg').src = url;
-    document.getElementById('exportSave').href = url;
-    document.getElementById('exportSave').download = IMAGE_NAME;
-    document.getElementById('exportNote').textContent = '保存できないときは、画像を長押しして「写真に保存」';
+    if (exportUrl) URL.revokeObjectURL(exportUrl);
+    exportUrl = URL.createObjectURL(exportBlob);
+    document.getElementById('exportImg').src = exportUrl;
+    document.getElementById('exportSave').href = exportUrl;
+    document.getElementById('exportSave').download = exportImageName(exportBlob);
+    const format = exportBlob.type === 'image/png' ? 'PNG' : 'JPEG';
+    document.getElementById('exportNote').textContent =
+      format + '・' + (exportBlob.size / 1_000_000).toFixed(2) + ' MB｜保存できないときは画像を長押し';
     exporter.classList.add('show');
+  } catch (error) {
+    console.error(error);
+    alert('まとめ画像を作成できませんでした。');
   } finally {
     btn.disabled = false; btn.textContent = 'まとめ画像を作成';
   }
@@ -1384,7 +1424,8 @@ function postText() {
 
 // 「𝕏 に投稿する」ボタン
 document.getElementById('exportShare').onclick = async () => {
-  const file = new File([exportBlob], IMAGE_NAME, { type: 'image/jpeg' });
+  if (!exportBlob) return;
+  const file = new File([exportBlob], exportImageName(exportBlob), { type: exportBlob.type });
 
   // スマホなど：共有メニューに画像と文章を渡す → メニューで X を選ぶ
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
