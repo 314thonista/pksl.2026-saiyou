@@ -358,7 +358,7 @@
     --season-bg: #dceefa; --season-border: #c6e1f3;
     --season-text: #335e7c; --season-accent: #457fa7; --season-active: #c4e3f7;
   }
-  .month-add .season { width: 18px; height: 18px; flex: 0 0 18px; }
+  .month-add .season { width: 18px; height: 18px; flex: 0 0 18px; color: var(--season-accent); }
   .month-add .add-icon { color: var(--season-accent, #628148); font-size: 18px; line-height: 1; font-weight: 400; margin-left: 2px; }
   .month-add:active { background: var(--season-active, #cde5a8); }
   .month-add:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
@@ -635,12 +635,16 @@ function seasonOf(m) {
   return 'winter';
 }
 // ページ用：マークを SVG（＝形を数字で書いた画像）にする
+// Lucide v0.456.0 (ISC license): flower, sun, leaf, snowflake.
+// https://github.com/lucide-icons/lucide/tree/0.456.0/icons
+const MONTH_LABEL_ICONS = {
+  "spring": "<circle cx=\"12\" cy=\"12\" r=\"3\" /><path d=\"M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5\" /><path d=\"M12 7.5V9\" /><path d=\"M7.5 12H9\" /><path d=\"M16.5 12H15\" /><path d=\"M12 16.5V15\" /><path d=\"m8 8 1.88 1.88\" /><path d=\"M14.12 9.88 16 8\" /><path d=\"m8 16 1.88-1.88\" /><path d=\"M14.12 14.12 16 16\" />",
+  "summer": "<circle cx=\"12\" cy=\"12\" r=\"4\" /><path d=\"M12 2v2\" /><path d=\"M12 20v2\" /><path d=\"m4.93 4.93 1.41 1.41\" /><path d=\"m17.66 17.66 1.41 1.41\" /><path d=\"M2 12h2\" /><path d=\"M20 12h2\" /><path d=\"m6.34 17.66-1.41 1.41\" /><path d=\"m19.07 4.93-1.41 1.41\" />",
+  "autumn": "<path d=\"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z\" /><path d=\"M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12\" />",
+  "winter": "<line x1=\"2\" x2=\"22\" y1=\"12\" y2=\"12\" /><line x1=\"12\" x2=\"12\" y1=\"2\" y2=\"22\" /><path d=\"m20 16-4-4 4-4\" /><path d=\"m4 8 4 4-4 4\" /><path d=\"m16 4-4 4-4-4\" /><path d=\"m8 20 4-4 4 4\" />"
+};
 function seasonSvg(m) {
-  const parts = SEASON_ICONS[seasonOf(m)].map(p => (p.rot || [0]).map(r =>
-    `<path d="${p.d}" transform="rotate(${r} 12 12)" ` +
-    (p.fill ? `fill="${p.fill}"` : `fill="none" stroke="${p.stroke}" stroke-width="${p.w}" stroke-linecap="round" stroke-linejoin="round"`) +
-    '/>').join('')).join('');
-  return `<svg class="season" viewBox="0 0 24 24" aria-hidden="true">${parts}</svg>`;
+  return `<svg class="season" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MONTH_LABEL_ICONS[seasonOf(m)]}</svg>`;
 }
 // まとめ画像用：マークを (x, y) に size の大きさで描く
 function drawSeason(ctx, m, x, y, size) {
