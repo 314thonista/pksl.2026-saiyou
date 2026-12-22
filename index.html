@@ -224,14 +224,14 @@
 
   /* 編集画面は月ごとの連続した横スクロール。まとめ画像用の色変数は維持する。 */
   :root {
-    --ui-bg: #18191e;
-    --ui-card: #22232b;
-    --ui-line: #30313a;
-    --ui-text: #f3f4f8;
-    --ui-muted: #9295a1;
-    --ui-blue: #4d83dc;
+    --ui-bg: #fff8e8;
+    --ui-card: #fffdf6;
+    --ui-line: #e2e9c8;
+    --ui-text: #3b502d;
+    --ui-muted: #788269;
+    --ui-accent: #4c8638;
   }
-  html, body { height: 100%; }
+  html, body { height: 100%; color-scheme: light; }
   body {
     height: 100vh;
     height: 100dvh;
@@ -255,7 +255,7 @@
   }
   h1 {
     margin: 7px 0 9px;
-    color: var(--ui-text);
+    color: #38692c;
     text-align: center;
     font-size: 17px;
     line-height: 1.5;
@@ -281,8 +281,9 @@
     cursor: pointer;
     padding: 0;
   }
-  .month-tab.empty { color: #656875; }
-  .month-tab.active { background: var(--ui-blue); color: #fff; }
+  .month-tab.empty { color: #788269; background: #f1f1e5; }
+  .month-tab:not(.empty):not(.active) { background: #e0f0c7; color: #355d28; }
+  .month-tab.active { background: var(--ui-accent); color: #fff; }
   .grid {
     width: 100%;
     max-width: 1000px;
@@ -328,8 +329,9 @@
     min-height: 34px;
     border: 1px solid transparent;
     border-radius: 7px;
-    background: #34363e;
-    color: #e6e7ed;
+    background: #e0f0c7;
+    border-color: #d0e5b0;
+    color: #355d28;
     font: inherit;
     font-size: 13px;
     font-weight: 600;
@@ -339,10 +341,10 @@
     padding: 6px 10px;
     touch-action: manipulation;
   }
-  .month.empty .month-add { color: var(--ui-muted); background: #2c2e36; }
-  .month-add .add-icon { color: #b0b2bf; font-size: 18px; line-height: 1; font-weight: 400; }
-  .month-add:active { background: #42454f; }
-  .month-add:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+  .month.empty .month-add { color: var(--ui-muted); background: #f1f1e5; }
+  .month-add .add-icon { color: #628148; font-size: 18px; line-height: 1; font-weight: 400; }
+  .month-add:active { background: #cde5a8; }
+  .month-add:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
   .slots {
     display: flex;
     flex: 1 1 auto;
@@ -362,7 +364,7 @@
   }
   .pic {
     border: 1px solid var(--ui-line);
-    border-radius: 5px;
+    border-radius: 9px;
     aspect-ratio: auto;
     flex: 1 1 0;
     min-height: 0;
@@ -376,8 +378,8 @@
     object-fit: contain;
   }
   .pic.none {
-    border: 1px solid var(--ui-line);
-    background: var(--ui-bg);
+    border: 1px solid #e1dfd2;
+    background: #f2efe4;
   }
   .pic .batsu, .pic .batsu-label { color: var(--ui-muted); }
   .name {
@@ -401,18 +403,18 @@
     display: block;
     width: 100%;
     padding: 10px;
-    border-radius: 5px;
-    background: var(--ui-blue);
+    border-radius: 9px;
+    background: var(--ui-accent);
     color: white;
     font-size: 14px;
   }
   .overlay {
-    background: rgba(12, 13, 16, .88);
+    background: rgba(35, 47, 24, .72);
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   }
   .overlay .btn {
     border-radius: 7px;
-    background: var(--ui-blue);
+    background: var(--ui-accent);
     color: white;
     font-size: 13px;
   }
@@ -436,10 +438,11 @@
   .picker-row { display: flex; align-items: center; gap: 6px; padding: 9px 0; border-top: 1px solid var(--ui-line); }
   .picker-info { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
   .picker-info small { display: block; color: var(--ui-muted); font-size: 11px; }
+  .picker-panel { box-shadow: 0 8px 30px rgba(45, 65, 26, .15); }
   .picker-row .btn { white-space: nowrap; padding: 8px 10px; font-size: 12px; }
   .picker-close { margin-top: 10px; width: 100%; }
-  .frame { background: var(--ui-bg); outline-color: var(--ui-blue); }
-  .zoom input { accent-color: var(--ui-blue); }
+  .frame { background: var(--ui-bg); outline-color: var(--ui-accent); }
+  .zoom input { accent-color: var(--ui-accent); }
   .scroll-tail { flex: 0 0 auto; height: 1px; pointer-events: none; }
 </style>
 </head>
