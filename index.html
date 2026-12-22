@@ -222,7 +222,7 @@
 
   footer { max-width: 1000px; margin: 20px auto 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.6; }
 
-  /* 編集画面は動画に合わせたダークな月別リスト。まとめ画像用の色変数は維持する。 */
+  /* 編集画面は月ごとの連続した横スクロール。まとめ画像用の色変数は維持する。 */
   :root {
     --ui-bg: #18191e;
     --ui-card: #22232b;
@@ -289,19 +289,29 @@
     margin: 0 auto;
     flex: 1 1 0;
     min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
     overflow-anchor: none;
     scrollbar-width: thin;
     background: var(--ui-card);
+    --photo-width: min(76vw, 270px);
   }
   .month {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    min-width: 94px;
+    height: 100%;
     border: 0;
-    border-bottom: 1px solid var(--ui-line);
+    border-right: 1px solid var(--ui-line);
     border-radius: 0;
     background: transparent;
-    padding: 5px 10px 7px;
+    padding: 8px 10px 10px;
   }
+  .month h2 { flex: 0 0 auto; }
   .month h2 {
     display: flex;
     align-items: center;
@@ -328,19 +338,28 @@
     padding: 0;
   }
   .slots {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 7px;
-    align-items: start;
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 10px;
+    align-items: stretch;
+    padding-top: 6px;
   }
   .slots:empty { display: none; }
-  @media (min-width: 620px) {
-    .slots { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .slots .slot {
+    display: flex;
+    flex: 0 0 var(--photo-width);
+    width: var(--photo-width);
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
   }
   .pic {
     border: 1px solid var(--ui-line);
     border-radius: 5px;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: auto;
+    flex: 1 1 0;
+    min-height: 0;
     background: var(--ui-bg);
     color: var(--ui-muted);
   }
@@ -357,9 +376,12 @@
   .pic .batsu, .pic .batsu-label { color: var(--ui-muted); }
   .name {
     color: var(--ui-text);
-    font-size: 10px;
+    flex: 0 0 auto;
+    font-size: 14px;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.4;
+    min-height: 20px;
+    margin-top: 7px;
   }
   .bottom-bar {
     flex: 0 0 auto;
@@ -412,7 +434,7 @@
   .picker-close { margin-top: 10px; width: 100%; }
   .frame { background: var(--ui-bg); outline-color: var(--ui-blue); }
   .zoom input { accent-color: var(--ui-blue); }
-  .scroll-tail { pointer-events: none; }
+  .scroll-tail { flex: 0 0 auto; height: 1px; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -687,19 +709,19 @@ for (const { m } of MONTHS) {
   tab.addEventListener('click', () => {
     const section = document.getElementById('month-' + m);
     if (!section) return;
-    const top = grid.scrollTop + section.getBoundingClientRect().top - grid.getBoundingClientRect().top;
-    grid.scrollTo({ top, behavior: 'smooth' });
+    const left = grid.scrollLeft + section.getBoundingClientRect().left - grid.getBoundingClientRect().left;
+    grid.scrollTo({ left, behavior: 'smooth' });
   });
   monthNav.append(tab);
   monthTabs.set(m, tab);
 }
 
 function updateActiveMonth() {
-  const top = grid.getBoundingClientRect().top;
+  const left = grid.getBoundingClientRect().left;
   let current = 1;
   for (const { m } of MONTHS) {
     const section = document.getElementById('month-' + m);
-    if (section && section.getBoundingClientRect().top <= top + 2) current = m;
+    if (section && section.getBoundingClientRect().left <= left + 2) current = m;
     else break;
   }
   activeMonth = current;
@@ -724,17 +746,30 @@ grid.addEventListener('scroll', () => {
 }, { passive: true });
 
 function resizeTail() {
+  // 画像はスクロールビューの高さに合わせ、スマホでは画面幅を超えないようにする。
+  const photoWidth = Math.max(100, Math.min(grid.clientWidth * 0.88, (grid.clientHeight - 80) * 9 / 16));
+  grid.style.setProperty('--photo-width', Math.floor(photoWidth) + 'px');
   const last = document.getElementById('month-12');
   const tail = document.getElementById('scrollTail');
-  if (last && tail) tail.style.height = Math.max(0, grid.clientHeight - last.offsetHeight) + 'px';
+  if (last && tail) tail.style.width = Math.max(0, grid.clientWidth - last.offsetWidth) + 'px';
 }
 window.addEventListener('resize', () => { resizeTail(); updateActiveMonth(); });
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => { resizeTail(); updateActiveMonth(); }).observe(grid);
+}
+// PCの縦ホイールも横スクロールとして扱う。タッチや横トラックパッドはネイティブ動作。
+grid.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? grid.clientWidth : 1;
+  grid.scrollLeft += e.deltaY * scale;
+  e.preventDefault();
+}, { passive: false });
 
 function render() {
   // 登録・削除のたびに再描画しても、閲覧していた月の位置を保つ。
-  const oldTop = grid.scrollTop;
+  const oldLeft = grid.scrollLeft;
   const oldSection = document.getElementById('month-' + activeMonth);
-  const anchor = oldSection ? oldSection.getBoundingClientRect().top - grid.getBoundingClientRect().top : null;
+  const anchor = oldSection ? oldSection.getBoundingClientRect().left - grid.getBoundingClientRect().left : null;
   grid.innerHTML = '';
   for (const { m, mons } of MONTHS) {
     const card = document.createElement('section');
@@ -781,6 +816,7 @@ function render() {
         const img = document.createElement('img');
         img.src = s.url;
         img.alt = name;
+        img.draggable = false;
         pic.append(img);
         pic.addEventListener('click', () => openViewer(key));
       }
@@ -801,9 +837,9 @@ function render() {
   resizeTail();
   const section = document.getElementById('month-' + activeMonth);
   if (section && anchor !== null) {
-    grid.scrollTop += section.getBoundingClientRect().top - grid.getBoundingClientRect().top - anchor;
+    grid.scrollLeft += section.getBoundingClientRect().left - grid.getBoundingClientRect().left - anchor;
   } else {
-    grid.scrollTop = oldTop;
+    grid.scrollLeft = oldLeft;
   }
   updateActiveMonth();
 }
