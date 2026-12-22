@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2026 採用個体カレンダー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -221,21 +221,221 @@
   .zoom input { width: 180px; accent-color: var(--accent); }
 
   footer { max-width: 1000px; margin: 20px auto 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.6; }
+
+  /* 編集画面は動画に合わせたダークな月別リスト。まとめ画像用の色変数は維持する。 */
+  :root {
+    --ui-bg: #18191e;
+    --ui-card: #22232b;
+    --ui-line: #30313a;
+    --ui-text: #f3f4f8;
+    --ui-muted: #9295a1;
+    --ui-blue: #4d83dc;
+  }
+  html, body { height: 100%; }
+  body {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: -apple-system, BlinkMacSystemFont, "M PLUS 1p", sans-serif;
+    font-weight: 600;
+  }
+  header {
+    flex: 0 0 auto;
+    display: block;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: env(safe-area-inset-top, 0px) 10px 5px;
+    background: var(--ui-bg);
+  }
+  h1 {
+    margin: 7px 0 9px;
+    color: var(--ui-text);
+    text-align: center;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .month-nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 4px;
+  }
+  .month-nav::-webkit-scrollbar { display: none; }
+  .month-tab {
+    flex: 1 0 27px;
+    height: 32px;
+    min-width: 27px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--ui-card);
+    color: var(--ui-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .month-tab.empty { color: #656875; }
+  .month-tab.active { background: var(--ui-blue); color: #fff; }
+  .grid {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    overflow-anchor: none;
+    scrollbar-width: thin;
+    background: var(--ui-card);
+  }
+  .month {
+    border: 0;
+    border-bottom: 1px solid var(--ui-line);
+    border-radius: 0;
+    background: transparent;
+    padding: 5px 10px 7px;
+  }
+  .month h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--ui-text);
+    font-size: 13px;
+    line-height: 28px;
+  }
+  .month.empty h2 { color: var(--ui-muted); }
+  .month-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    background: transparent;
+    color: #78a8ff;
+    font: inherit;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    align-items: start;
+  }
+  .slots:empty { display: none; }
+  @media (min-width: 620px) {
+    .slots { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  }
+  .pic {
+    border: 1px solid var(--ui-line);
+    border-radius: 5px;
+    aspect-ratio: 9 / 16;
+    background: var(--ui-bg);
+    color: var(--ui-muted);
+  }
+  .pic img {
+    position: static;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .pic.none {
+    border: 1px solid var(--ui-line);
+    background: var(--ui-bg);
+  }
+  .pic .batsu, .pic .batsu-label { color: var(--ui-muted); }
+  .name {
+    color: var(--ui-text);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .bottom-bar {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--ui-bg);
+  }
+  .bottom-bar .btn {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    border-radius: 5px;
+    background: var(--ui-blue);
+    color: white;
+    font-size: 14px;
+  }
+  .overlay {
+    background: rgba(12, 13, 16, .88);
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .overlay .btn {
+    border-radius: 7px;
+    background: var(--ui-blue);
+    color: white;
+    font-size: 13px;
+  }
+  .overlay .btn.sub {
+    background: var(--ui-card);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-line);
+  }
+  .picker-panel {
+    width: min(100%, 440px);
+    max-height: 80vh;
+    overflow-y: auto;
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    padding: 15px;
+    background: var(--ui-card);
+    color: var(--ui-text);
+  }
+  .picker-panel h2 { margin: 0 0 5px; font-size: 17px; }
+  .picker-panel p { margin: 0 0 10px; font-size: 12px; color: var(--ui-muted); }
+  .picker-row { display: flex; align-items: center; gap: 6px; padding: 9px 0; border-top: 1px solid var(--ui-line); }
+  .picker-info { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+  .picker-info small { display: block; color: var(--ui-muted); font-size: 11px; }
+  .picker-row .btn { white-space: nowrap; padding: 8px 10px; font-size: 12px; }
+  .picker-close { margin-top: 10px; width: 100%; }
+  .frame { background: var(--ui-bg); outline-color: var(--ui-blue); }
+  .zoom input { accent-color: var(--ui-blue); }
+  .scroll-tail { pointer-events: none; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>2026 採用個体カレンダー</h1>
-  <button class="btn" id="makeImage">🖼 まとめ画像を作る</button>
+  <nav class="month-nav" id="monthNav" aria-label="月を選択"></nav>
 </header>
 
-<main class="grid" id="grid"></main>
+<main class="grid" id="grid" aria-label="月別採用個体"></main>
 
-<footer>
-  枠をタップするとスクショを選べます。採用しなかったポケモンは「採用なし」を押すと × になります。<br>
-  スクショはこのブラウザの中だけに保存されます（ほかのスマホやパソコンからは見えません）。
-</footer>
+<div class="bottom-bar">
+  <button class="btn" id="makeImage">まとめ画像を作成</button>
+</div>
+
+<div class="overlay" id="monthPicker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <div class="picker-panel">
+    <h2 id="pickerTitle"></h2>
+    <p>この月に実装されたポケモンから選択してください。画像はこのブラウザ内に保存されます。</p>
+    <div id="pickerList"></div>
+    <button class="btn sub picker-close" id="pickerClose">閉じる</button>
+  </div>
+</div>
 
 <!-- スクショを選ぶための見えない部品 -->
 <input type="file" id="fileInput" accept="image/*" hidden>
@@ -244,7 +444,7 @@
 <div class="overlay" id="viewer">
   <img id="viewerImg" alt="">
   <div class="row">
-    <button class="btn" id="viewerEdit">見せる部分を選ぶ</button>
+    <button class="btn" id="viewerEdit">まとめ画像の範囲を調整</button>
     <button class="btn sub" id="viewerChange">画像を変える</button>
     <button class="btn sub" id="viewerDelete">画像を消す</button>
     <button class="btn sub" id="viewerClose">閉じる</button>
@@ -450,10 +650,6 @@ function packRows(cap) {
   return rows;
 }
 const UNITS = 3;  // まとめ画像の1段：ポケモン3匹分
-// ページの1段：パソコンは3匹分、スマホは2匹分（スマホの3匹の月は 2匹＋1匹 の2行になる）
-const phoneQuery = window.matchMedia('(max-width: 640px)');
-const pageUnits = () => phoneQuery.matches ? 2 : 3;
-
 // 枠（横 fw・縦 fh）の中に画像をどう置くかを計算する
 // 返すのは、画像の横幅・縦幅と、左上の位置
 function placement(iw, ih, fw, fh, pos) {
@@ -474,84 +670,194 @@ function minZoom(iw, ih, fw, fh) {
 // ============================================================
 // 画面を作る
 // ============================================================
-function render() {
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '';
-  const cap = pageUnits();
-  for (const row of packRows(cap)) {
-    // 1段分の入れもの
-    const line = document.createElement('div');
-    line.className = 'line';
-    grid.append(line);
-    for (const { m, mons } of row) {
-      const card = document.createElement('section');
-      card.className = 'month';
-      card.innerHTML = `<h2>${m}月${seasonSvg(m)}</h2>`;
-      // マスの横幅：ポケモン1匹分の幅 × 匹数（段の幅を cap 等分して計算）
-      const w = Math.min(mons.length, cap);
-      card.style.flex = `0 0 calc((100% - ${(cap - 1) * 12}px) / ${cap} * ${w} + ${(w - 1) * 12}px)`;
-      card.style.minWidth = '0';
-      const slots = document.createElement('div');
-      slots.className = 'slots';
-      slots.style.gridTemplateColumns = `repeat(${w}, minmax(0, 1fr))`;
+const grid = document.getElementById('grid');
+const monthNav = document.getElementById('monthNav');
+const monthPicker = document.getElementById('monthPicker');
+const monthTabs = new Map();
+let activeMonth = 1;
+let scrollFrame = 0;
+let pickerReturnFocus = null;
 
-      for (const name of mons) {
-        const key = keyOf(m, name);
-        const s = state[key] || {};
-        const slot = document.createElement('div');
-        slot.className = 'slot';
+for (const { m } of MONTHS) {
+  const tab = document.createElement('button');
+  tab.type = 'button';
+  tab.className = 'month-tab';
+  tab.textContent = m;
+  tab.setAttribute('aria-label', m + '月');
+  tab.addEventListener('click', () => {
+    const section = document.getElementById('month-' + m);
+    if (!section) return;
+    const top = grid.scrollTop + section.getBoundingClientRect().top - grid.getBoundingClientRect().top;
+    grid.scrollTo({ top, behavior: 'smooth' });
+  });
+  monthNav.append(tab);
+  monthTabs.set(m, tab);
+}
 
-        // スクショの枠：画像あり／×／まだ空 の3通り
-        const pic = document.createElement('button');
-        pic.className = 'pic';
-        // 枠の形を、まとめ画像の枠と同じにする（ページで見た通りに画像に入る）
-        const size = slotSize(mons.length);
-        pic.style.aspectRatio = `${size.w} / ${size.h}`;
-        if (s.none) {
-          pic.classList.add('none');
-          // 今押したところだけ、× がポンと出る動きを付ける
-          const pop = key === justToggled ? ' pop' : '';
-          pic.innerHTML = `<span class="batsu${pop}">×</span><span class="batsu-label">採用なし</span>`;
-        } else if (s.url) {
-          pic.classList.add('has');
-          const img = document.createElement('img');
-          img.src = s.url;
-          img.alt = name;
-          // 選んだ「見せる部分」の位置に置く（枠の大きさに対する % で指定）
-          const p = placement(s.w, s.h, size.w, size.h, s);
-          img.style.width = (p.dw / size.w * 100) + '%';
-          img.style.height = (p.dh / size.h * 100) + '%';
-          img.style.left = (p.left / size.w * 100) + '%';
-          img.style.top = (p.top / size.h * 100) + '%';
-          pic.append(img);
-        } else {
-          pic.innerHTML = '<span class="hint"><b>＋</b>スクショ</span>';
-        }
-        pic.addEventListener('click', () => {
-          if (s.url && !s.none) openViewer(key);
-          else if (!s.none) pickImage(key);
-        });
-
-        const label = document.createElement('div');
-        label.className = 'name';
-        label.textContent = name;
-
-        // 採用なし（×）の切り替えボタン
-        const noneBtn = document.createElement('button');
-        noneBtn.className = 'none-btn' + (s.none ? ' on' : '');
-        noneBtn.textContent = s.none ? '✓ 採用なし' : '採用なし';
-        noneBtn.addEventListener('click', () => toggleNone(key));
-
-        slot.append(pic, label, noneBtn);
-        slots.append(slot);
-      }
-      card.append(slots);
-      line.append(card);
-    }
+function updateActiveMonth() {
+  const top = grid.getBoundingClientRect().top;
+  let current = 1;
+  for (const { m } of MONTHS) {
+    const section = document.getElementById('month-' + m);
+    if (section && section.getBoundingClientRect().top <= top + 2) current = m;
+    else break;
+  }
+  activeMonth = current;
+  for (const [m, tab] of monthTabs) {
+    tab.classList.toggle('active', m === current);
+    if (m === current) tab.setAttribute('aria-current', 'true');
+    else tab.removeAttribute('aria-current');
+  }
+  const selected = monthTabs.get(current);
+  const bounds = monthNav.getBoundingClientRect();
+  const tabBounds = selected.getBoundingClientRect();
+  if (tabBounds.left < bounds.left || tabBounds.right > bounds.right) {
+    monthNav.scrollLeft += tabBounds.left + tabBounds.width / 2 - bounds.left - bounds.width / 2;
   }
 }
-// スマホとパソコンの幅が切りかわったら（画面を回したときなど）並べ直す
-phoneQuery.addEventListener('change', render);
+
+grid.addEventListener('scroll', () => {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0;
+    updateActiveMonth();
+  });
+}, { passive: true });
+
+function resizeTail() {
+  const last = document.getElementById('month-12');
+  const tail = document.getElementById('scrollTail');
+  if (last && tail) tail.style.height = Math.max(0, grid.clientHeight - last.offsetHeight) + 'px';
+}
+window.addEventListener('resize', () => { resizeTail(); updateActiveMonth(); });
+
+function render() {
+  // 登録・削除のたびに再描画しても、閲覧していた月の位置を保つ。
+  const oldTop = grid.scrollTop;
+  const oldSection = document.getElementById('month-' + activeMonth);
+  const anchor = oldSection ? oldSection.getBoundingClientRect().top - grid.getBoundingClientRect().top : null;
+  grid.innerHTML = '';
+  for (const { m, mons } of MONTHS) {
+    const card = document.createElement('section');
+    card.className = 'month';
+    card.id = 'month-' + m;
+    const hasPhotos = mons.some(name => {
+      const s = state[keyOf(m, name)];
+      return s && s.url && !s.none;
+    });
+    card.classList.toggle('empty', !hasPhotos);
+    monthTabs.get(m).classList.toggle('empty', !hasPhotos);
+
+    const heading = document.createElement('h2');
+    heading.append(document.createTextNode(m + '月'));
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'month-add';
+    add.textContent = '＋';
+    add.setAttribute('aria-label', m + '月のポケモンを追加・編集');
+    add.addEventListener('click', () => openMonthPicker(m));
+    heading.append(add);
+    card.append(heading);
+
+    const slots = document.createElement('div');
+    slots.className = 'slots';
+    for (const name of mons) {
+      const key = keyOf(m, name);
+      const s = state[key] || {};
+      // 未登録の枠は表示しない。月の＋ボタンから対象ポケモンを選べる。
+      if (!s.none && !s.url) continue;
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      const pic = document.createElement('button');
+      pic.type = 'button';
+      pic.className = 'pic';
+      pic.setAttribute('aria-label', name + (s.none ? '：採用なしを編集' : '：画像を見る'));
+      if (s.none) {
+        pic.classList.add('none');
+        const pop = key === justToggled ? ' pop' : '';
+        pic.innerHTML = '<span class="batsu' + pop + '">×</span><span class="batsu-label">採用なし</span>';
+        pic.addEventListener('click', () => openMonthPicker(m));
+      } else {
+        pic.classList.add('has');
+        const img = document.createElement('img');
+        img.src = s.url;
+        img.alt = name;
+        pic.append(img);
+        pic.addEventListener('click', () => openViewer(key));
+      }
+      const label = document.createElement('div');
+      label.className = 'name';
+      label.textContent = name;
+      slot.append(pic, label);
+      slots.append(slot);
+    }
+    card.append(slots);
+    grid.append(card);
+  }
+  const tail = document.createElement('div');
+  tail.id = 'scrollTail';
+  tail.className = 'scroll-tail';
+  tail.setAttribute('aria-hidden', 'true');
+  grid.append(tail);
+  resizeTail();
+  const section = document.getElementById('month-' + activeMonth);
+  if (section && anchor !== null) {
+    grid.scrollTop += section.getBoundingClientRect().top - grid.getBoundingClientRect().top - anchor;
+  } else {
+    grid.scrollTop = oldTop;
+  }
+  updateActiveMonth();
+}
+
+function closeMonthPicker(restoreFocus = true) {
+  monthPicker.classList.remove('show');
+  if (restoreFocus && pickerReturnFocus && pickerReturnFocus.isConnected) pickerReturnFocus.focus({ preventScroll: true });
+  pickerReturnFocus = null;
+}
+
+function openMonthPicker(m) {
+  const month = MONTHS.find(item => item.m === m);
+  if (!month) return;
+  pickerReturnFocus = document.activeElement;
+  document.getElementById('pickerTitle').textContent = m + '月のポケモン';
+  const list = document.getElementById('pickerList');
+  list.replaceChildren();
+  for (const name of month.mons) {
+    const key = keyOf(m, name);
+    const s = state[key] || {};
+    const row = document.createElement('div');
+    row.className = 'picker-row';
+    const info = document.createElement('div');
+    info.className = 'picker-info';
+    info.textContent = name;
+    const status = document.createElement('small');
+    status.textContent = s.none ? '採用なし' : s.url ? '登録済み' : '未登録';
+    info.append(status);
+    const photo = document.createElement('button');
+    photo.className = 'btn';
+    photo.textContent = s.url && !s.none ? '見る' : '追加';
+    photo.addEventListener('click', () => {
+      closeMonthPicker(false);
+      if (s.url && !s.none) openViewer(key);
+      else pickImage(key);
+    });
+    const none = document.createElement('button');
+    none.className = 'btn sub';
+    none.textContent = s.none ? '解除' : '採用なし';
+    none.addEventListener('click', async () => {
+      closeMonthPicker(false);
+      try { await toggleNone(key); } catch (error) { alert('保存できませんでした。'); }
+    });
+    row.append(info, photo, none);
+    list.append(row);
+  }
+  monthPicker.classList.add('show');
+  document.getElementById('pickerClose').focus({ preventScroll: true });
+}
+document.getElementById('pickerClose').onclick = () => closeMonthPicker();
+monthPicker.addEventListener('click', e => { if (e.target === monthPicker) closeMonthPicker(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && monthPicker.classList.contains('show')) closeMonthPicker();
+});
 
 // ============================================================
 // スクショを選ぶ → 小さくして保存
@@ -570,11 +876,15 @@ fileInput.addEventListener('change', async () => {
   if (!file || !pickingKey) return;
   const key = pickingKey;
   pickingKey = null;
-  const blob = await shrinkImage(file, 1400);  // 長い辺を1400pxまでに縮めて容量を節約
-  const dims = await imageSize(blob);
-  await saveSlot(key, { img: blob, none: false, ...dims, ...DEFAULT_POS });
-  render();
-  openEditor(key);  // 入れたらすぐ「見せる部分を選ぶ」画面を開く
+  try {
+    const blob = await shrinkImage(file, 1400);
+    const dims = await imageSize(blob);
+    await saveSlot(key, { img: blob, none: false, ...dims, ...DEFAULT_POS });
+    render();
+    // 追加後は一覧に戻る。まとめ画像の切り抜きは画像タップから調整できる。
+  } catch (error) {
+    alert('画像を読み込めないか、保存できませんでした。');
+  }
 });
 
 // 画像の横と縦の大きさを調べる
@@ -909,7 +1219,7 @@ document.getElementById('makeImage').onclick = async () => {
     document.getElementById('exportNote').textContent = '保存できないときは、画像を長押しして「写真に保存」';
     exporter.classList.add('show');
   } finally {
-    btn.disabled = false; btn.textContent = '🖼 まとめ画像を作る';
+    btn.disabled = false; btn.textContent = 'まとめ画像を作成';
   }
 };
 // 投稿する文章（本文 ＋ タグ）を作る
