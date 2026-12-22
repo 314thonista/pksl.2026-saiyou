@@ -462,6 +462,40 @@
   .frame { background: var(--ui-bg); outline-color: var(--ui-accent); }
   .zoom input { accent-color: var(--ui-accent); }
   .scroll-tail { flex: 0 0 auto; height: 1px; pointer-events: none; }
+
+  #editor .crop-frame {
+    outline: none; border-radius: 0; overflow: hidden; background: #222;
+    position: relative; touch-action: none; cursor: default;
+  }
+  #editor .crop-frame img { inset: 0; width: 100%; height: 100%; object-fit: fill; }
+  .crop-box {
+    position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 300vmax rgba(0,0,0,.55);
+    cursor: move; touch-action: none; background: transparent;
+  }
+  .crop-box::before, .crop-box::after {
+    content: ''; position: absolute; pointer-events: none;
+    border: 0 solid rgba(255,255,255,.5);
+  }
+  .crop-box::before { left: 33.333%; right: 33.333%; top: 0; bottom: 0; border-left-width: 1px; border-right-width: 1px; }
+  .crop-box::after { top: 33.333%; bottom: 33.333%; left: 0; right: 0; border-top-width: 1px; border-bottom-width: 1px; }
+  .crop-handle {
+    position: absolute; z-index: 1; width: 28px; height: 28px;
+    transform: translate(-50%,-50%); touch-action: none;
+  }
+  .crop-handle::before { content: ''; position: absolute; inset: 9px; background: white; border: 1px solid #777; border-radius: 50%; }
+  .crop-handle[data-handle="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+  .crop-handle[data-handle="n"] { left: 50%; top: 0; cursor: ns-resize; }
+  .crop-handle[data-handle="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+  .crop-handle[data-handle="w"] { left: 0; top: 50%; cursor: ew-resize; }
+  .crop-handle[data-handle="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+  .crop-handle[data-handle="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+  .crop-handle[data-handle="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+  .crop-handle[data-handle="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+  .export-tabs { display: flex; gap: 8px; width: min(100%, 420px); flex-shrink: 0; }
+  .export-tab { flex: 1; border: 2px solid transparent; border-radius: 7px; padding: 8px 0; cursor: pointer; font: inherit; }
+  .export-tab.active { border-color: currentColor; }
+  #exportImg { flex: 0 1 auto; min-height: 0; max-height: calc(100dvh - 240px); object-fit: contain; }
+  #exporter .row { flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -502,16 +536,18 @@
 
 <!-- 見せる部分を選ぶ画面 -->
 <div class="overlay" id="editor">
-  <div class="note">指でずらして、まとめ画像に入れる部分を選んでね（2本指で大きさも変えられます）</div>
-  <div class="frame" id="editFrame"><img id="editImg" alt=""></div>
-  <div class="row zoom">
-    <span>小さく</span>
-    <input type="range" id="editZoom" min="0" max="1000" step="1">
-    <span>大きく</span>
+  <div class="note">画像全体から切り抜く範囲を選択。枠内をドラッグして移動、角や辺をドラッグしてサイズを変更できます。</div>
+  <div class="frame crop-frame" id="editFrame">
+    <img id="editImg" alt="元の画像" draggable="false">
+    <div id="cropBox" class="crop-box" aria-label="切り抜き範囲">
+      <span class="crop-handle" data-handle="nw"></span><span class="crop-handle" data-handle="n"></span><span class="crop-handle" data-handle="ne"></span>
+      <span class="crop-handle" data-handle="w"></span><span class="crop-handle" data-handle="e"></span>
+      <span class="crop-handle" data-handle="sw"></span><span class="crop-handle" data-handle="s"></span><span class="crop-handle" data-handle="se"></span>
+    </div>
   </div>
   <div class="row">
-    <button class="btn sub" id="editFit">全体を入れる</button>
-    <button class="btn sub" id="editReset">はじめの位置</button>
+    <button class="btn sub" id="editFit">画像全体</button>
+    <button class="btn sub" id="editReset">リセット</button>
   </div>
   <div class="row">
     <button class="btn" id="editOk">決定</button>
@@ -521,11 +557,12 @@
 
 <!-- まとめ画像の画面 -->
 <div class="overlay" id="exporter">
+  <div class="export-tabs" id="exportTabs" aria-label="季節別のまとめ画像"></div>
   <img id="exportImg" alt="まとめ画像">
   <div class="note" id="exportNote">保存できないときは、画像を長押しして「写真に保存」</div>
   <div class="row">
-    <button class="btn" id="exportShare">𝕏 に投稿する</button>
-    <a class="btn sub" id="exportSave" style="text-decoration:none">画像を保存</a>
+    <button class="btn" id="exportShare">𝕏 に4枚投稿する</button>
+    <a class="btn sub" id="exportSave" style="text-decoration:none">表示中の画像を保存</a>
     <button class="btn sub" id="exportClose">閉じる</button>
   </div>
 </div>
@@ -558,7 +595,7 @@ const POST_TAGS = ['2026年実装個体を振り返る'];
 // 投稿の最後に付けるツールのリンク（見た人が自分でも作れるように）
 const TOOL_URL = 'https://pksl-2026-saiyou.vercel.app';
 // まとめ画像のファイル名
-function exportImageName(blob) { return `${YEAR}-saiyou.${blob.type === 'image/png' ? 'png' : 'jpg'}`; }
+function exportImageName(blob, season) { return `${YEAR}-saiyou-${season}.${blob.type === 'image/png' ? 'png' : 'jpg'}`; }
 
 // ============================================================
 // 保存のしくみ（IndexedDB ＝ ブラウザの中の大きめの保存場所）
@@ -992,6 +1029,7 @@ async function saveSlot(key, value) {
     ox: value.ox ?? DEFAULT_POS.ox,
     oy: value.oy ?? DEFAULT_POS.oy,
     z: value.z ?? DEFAULT_POS.z,
+    crop: value.crop ?? null,
   };
   state[key] = { ...data, url: data.img ? URL.createObjectURL(data.img) : null };
   await dbPut(key, data);
@@ -1036,97 +1074,91 @@ document.getElementById('viewerDelete').onclick = async () => {
 const editor = document.getElementById('editor');
 const editFrame = document.getElementById('editFrame');
 const editImg = document.getElementById('editImg');
-const editZoom = document.getElementById('editZoom');
-let edit = null;  // 編集中のもの { key, fw, fh, zmin, ox, oy, z }
+const cropBox = document.getElementById('cropBox');
+let edit = null, cropDrag = null;
+const clampCrop = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const fullCrop = () => ({ x: 0, y: 0, w: 1, h: 1 });
 
+// 以前のズーム・位置設定から、元画像の上の選択範囲を復元する。
+function initialCrop(key, s) {
+  if (s.crop) return { ...s.crop };
+  const size = slotSize(countOf[key]);
+  const p = placement(s.w, s.h, size.w, size.h, s);
+  const left = clampCrop(-p.left / p.dw, 0, 1);
+  const top = clampCrop(-p.top / p.dh, 0, 1);
+  const right = clampCrop((size.w - p.left) / p.dw, 0, 1);
+  const bottom = clampCrop((size.h - p.top) / p.dh, 0, 1);
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+function sizeCropEditor() {
+  if (!edit) return;
+  const s = state[edit.key];
+  const availableW = Math.max(1, window.innerWidth - 48);
+  const availableH = Math.max(1, window.innerHeight - 220);
+  const scale = Math.min(availableW / s.w, availableH / s.h);
+  editFrame.style.width = s.w * scale + 'px';
+  editFrame.style.height = s.h * scale + 'px';
+}
+function drawEdit() {
+  if (!edit) return;
+  const { x, y, w, h } = edit.rect;
+  Object.assign(cropBox.style, { left: x*100+'%', top: y*100+'%', width: w*100+'%', height: h*100+'%' });
+}
 function openEditor(key) {
   const s = state[key];
   if (!s || !s.url) return;
-  const size = slotSize(countOf[key]);
-  // 枠を画面に入るいちばん大きな大きさにする（形はまとめ画像の枠と同じ）
-  const ratio = size.w / size.h;
-  const maxH = window.innerHeight - 280;
-  const maxW = window.innerWidth - 40;
-  let fh = Math.max(160, maxH);
-  let fw = fh * ratio;
-  if (fw > maxW) { fw = maxW; fh = fw / ratio; }
-  editFrame.style.width = fw + 'px';
-  editFrame.style.height = fh + 'px';
+  const rect = initialCrop(key, s);
+  edit = { key, rect, initial: { ...rect } };
+  cropDrag = null;
   editImg.src = s.url;
-  edit = { key, fw, fh, zmin: minZoom(s.w, s.h, size.w, size.h), ox: s.ox, oy: s.oy, z: s.z };
-  drawEdit();
   editor.classList.add('show');
+  sizeCropEditor();
+  drawEdit();
 }
-
-// 編集中の画像を、今の位置と大きさで表示し直す
-function drawEdit() {
-  const s = state[edit.key];
-  edit.z = Math.min(ZOOM_MAX, Math.max(edit.zmin, edit.z));
-  const p = placement(s.w, s.h, edit.fw, edit.fh, edit);
-  editImg.style.width = p.dw + 'px';
-  editImg.style.height = p.dh + 'px';
-  editImg.style.left = p.left + 'px';
-  editImg.style.top = p.top + 'px';
-  // つまみの位置（倍率をなめらかに動かせるよう、対数で 0〜1000 に直す）
-  editZoom.value = Math.round(Math.log(edit.z / edit.zmin) / Math.log(ZOOM_MAX / edit.zmin) * 1000) || 0;
-}
-
-// 指（またはマウス）でずらす。2本指ならつまんで大きさを変える
-const pointers = new Map();
-let pinchStart = null;
+window.addEventListener('resize', sizeCropEditor);
 editFrame.addEventListener('pointerdown', e => {
+  if (!edit || cropDrag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (!cropBox.contains(e.target)) return;
+  e.preventDefault();
   editFrame.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) pinchStart = { dist: pinchDist(), z: edit.z };
+  cropDrag = {
+    id: e.pointerId, mode: e.target.closest('[data-handle]')?.dataset.handle || 'move',
+    x: e.clientX, y: e.clientY, rect: { ...edit.rect },
+    fw: editFrame.clientWidth, fh: editFrame.clientHeight,
+  };
 });
 editFrame.addEventListener('pointermove', e => {
-  if (!pointers.has(e.pointerId) || !edit) return;
-  const prev = pointers.get(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size >= 2 && pinchStart) {
-    edit.z = pinchStart.z * pinchDist() / pinchStart.dist;
+  if (!edit || !cropDrag || e.pointerId !== cropDrag.id) return;
+  const d = cropDrag, r = d.rect;
+  const dx = (e.clientX - d.x) / d.fw, dy = (e.clientY - d.y) / d.fh;
+  if (d.mode === 'move') {
+    edit.rect = { ...r, x: clampCrop(r.x + dx, 0, 1 - r.w), y: clampCrop(r.y + dy, 0, 1 - r.h) };
   } else {
-    const s = state[edit.key];
-    const p = placement(s.w, s.h, edit.fw, edit.fh, edit);
-    const roomX = edit.fw - p.dw, roomY = edit.fh - p.dh;
-    if (Math.abs(roomX) > 0.5) edit.ox = clamp01(edit.ox + (e.clientX - prev.x) / roomX);
-    if (Math.abs(roomY) > 0.5) edit.oy = clamp01(edit.oy + (e.clientY - prev.y) / roomY);
+    let l=r.x, t=r.y, right=r.x+r.w, bottom=r.y+r.h;
+    const minW=Math.min(r.w, 24/d.fw), minH=Math.min(r.h, 24/d.fh);
+    if (d.mode.includes('w')) l=clampCrop(l+dx,0,right-minW);
+    if (d.mode.includes('e')) right=clampCrop(right+dx,l+minW,1);
+    if (d.mode.includes('n')) t=clampCrop(t+dy,0,bottom-minH);
+    if (d.mode.includes('s')) bottom=clampCrop(bottom+dy,t+minH,1);
+    edit.rect={x:l,y:t,w:right-l,h:bottom-t};
   }
   drawEdit();
 });
-const endPointer = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; };
-editFrame.addEventListener('pointerup', endPointer);
-editFrame.addEventListener('pointercancel', endPointer);
-// パソコンのマウスホイールでも大きさを変えられる
-editFrame.addEventListener('wheel', e => {
-  e.preventDefault();
-  edit.z *= e.deltaY < 0 ? 1.08 : 1 / 1.08;
-  drawEdit();
-}, { passive: false });
-
-function pinchDist() {
-  const [a, b] = [...pointers.values()];
-  return Math.hypot(a.x - b.x, a.y - b.y) || 1;
-}
-function clamp01(v) { return Math.min(1, Math.max(0, v)); }
-
-editZoom.addEventListener('input', () => {
-  edit.z = edit.zmin * Math.pow(ZOOM_MAX / edit.zmin, editZoom.value / 1000);
-  drawEdit();
-});
-document.getElementById('editFit').onclick = () => { edit.z = edit.zmin; edit.ox = 0.5; edit.oy = 0.5; drawEdit(); };
-document.getElementById('editReset').onclick = () => { Object.assign(edit, DEFAULT_POS); drawEdit(); };
-document.getElementById('editCancel').onclick = () => { editor.classList.remove('show'); edit = null; };
+const finishCropDrag = e => { if(cropDrag?.id === e.pointerId) cropDrag=null; };
+for(const name of ['pointerup','pointercancel','lostpointercapture']) editFrame.addEventListener(name,finishCropDrag);
+function closeEditor() { editor.classList.remove('show'); edit=null; cropDrag=null; }
+document.getElementById('editFit').onclick = () => { if(edit){edit.rect=fullCrop();drawEdit();} };
+document.getElementById('editReset').onclick = () => { if(edit){edit.rect={...edit.initial};drawEdit();} };
+document.getElementById('editCancel').onclick = closeEditor;
 document.getElementById('editOk').onclick = async () => {
-  const s = state[edit.key];
-  await saveSlot(edit.key, { ...s, ox: edit.ox, oy: edit.oy, z: edit.z });
-  editor.classList.remove('show');
-  edit = null;
-  render();
+  if (!edit) return;
+  const { key, rect } = edit;
+  try { await saveSlot(key, { ...state[key], crop: {...rect} }); closeEditor(); render(); }
+  catch(error) { console.error(error); alert('切り抜き範囲を保存できませんでした。'); }
 };
 
 // ============================================================
-// まとめ画像（12か月分を1枚の画像にする）
+// 季節別のまとめ画像
 // ============================================================
 const C = {
   margin: 40, gap: 20, cellW: 340, head: 50, picH: 300, nameH: 56, pad: 12, top: 130, bottom: 50, slotGap: 8,
@@ -1184,27 +1216,27 @@ function drawSummaryIcon(ctx, season, x, y, size, color) {
   ctx.restore();
 }
 
-async function makeSummary() {
+async function makeSummary(groupInfo) {
   await document.fonts.load('800 40px "M PLUS 1p"');
   await document.fonts.load('700 18px "M PLUS 1p"');
 
   const cellH = C.head + C.picH + C.nameH + C.pad;
   const cap = 4;
-  const panelPad = 24, panelHead = 76, panelGap = 24;
+  const panelPad = 24, panelHead = 76;
   const innerW = monthWidth(cap);
   const panelW = innerW + 2 * panelPad;
-  const groups = SUMMARY_SEASONS.map(group => ({
-    ...group,
-    rows: packRows(cap, group.months.map(m => MONTHS.find(month => month.m === m))),
-    palette: summaryPalette(group.id),
-  }));
-  const maxRows = Math.max(...groups.map(group => group.rows.length));
-  const panelH = panelHead + maxRows * cellH + (maxRows - 1) * C.gap + panelPad;
-  const W = C.margin * 2 + panelW * 2 + panelGap;
-  const H = C.top + panelH * 2 + panelGap + C.bottom;
+  const group = {
+    ...groupInfo,
+    rows: packRows(cap, groupInfo.months.map(m => MONTHS.find(month => month.m === m))),
+    palette: summaryPalette(groupInfo.id),
+  };
+  const rowCount = group.rows.length;
+  const panelH = panelHead + rowCount * cellH + (rowCount - 1) * C.gap + panelPad;
+  const W = C.margin * 2 + panelW;
+  const H = C.top + panelH + C.bottom;
 
   // Xの画像サイズ上限を縦横ともに考慮。
-  const S = Math.min(2, 4096 / Math.max(W, H));
+  const S = 4096 / Math.max(W, H);
   const cv = document.createElement('canvas');
   cv.width = Math.round(W * S);
   cv.height = Math.round(H * S);
@@ -1222,10 +1254,10 @@ async function makeSummary() {
   ctx.fillText(`${YEAR} 採用個体カレンダー`, W / 2, C.top / 2 + 6);
 
   const places = [];
-  groups.forEach((group, i) => {
+  {
     const { palette } = group;
-    const gx = C.margin + (i % 2) * (panelW + panelGap);
-    const gy = C.top + Math.floor(i / 2) * (panelH + panelGap);
+    const gx = C.margin;
+    const gy = C.top;
     roundRect(ctx, gx, gy, panelW, panelH, 26);
     ctx.fillStyle = palette.bg;
     ctx.fill();
@@ -1253,7 +1285,7 @@ async function makeSummary() {
         x += boxW + C.gap;
       }
     });
-  });
+  }
 
   for (const { month: { m, mons }, x, y, boxW, palette } of places) {
     roundRect(ctx, x, y, boxW, cellH, 18);
@@ -1293,8 +1325,17 @@ async function makeSummary() {
       } else if (s.url) {
         const img = await loadImage(s.url);
         // 選んだ「見せる部分」の通りに入れる
-        const p = placement(img.width, img.height, sw, C.picH, s);
-        ctx.drawImage(img, sx + p.left, sy + p.top, p.dw, p.dh);
+        if (s.crop) {
+          const iw=img.naturalWidth, ih=img.naturalHeight;
+          const c=s.crop;
+          const cw=c.w*iw, ch=c.h*ih;
+          const scale=Math.min(sw/cw,C.picH/ch);
+          const dw=cw*scale, dh=ch*scale;
+          ctx.drawImage(img,c.x*iw,c.y*ih,cw,ch,sx+(sw-dw)/2,sy+(C.picH-dh)/2,dw,dh);
+        } else {
+          const p = placement(img.width, img.height, sw, C.picH, s);
+          ctx.drawImage(img, sx + p.left, sy + p.top, p.dw, p.dh);
+        }
       } else {
         ctx.fillStyle = palette.accent;
         ctx.font = '700 18px "M PLUS 1p"';
@@ -1310,7 +1351,8 @@ async function makeSummary() {
     }
   }
 
-  return encodeForX(cv);
+  try { return await encodeForX(cv); }
+  finally { cv.width = 1; cv.height = 1; }
 }
 
 // X投稿向け: 5MB以下でPNGを優先し、必要な場合だけJPEGにする。
@@ -1389,29 +1431,50 @@ function drawName(ctx, name, cx, cy, maxW) {
 }
 
 // まとめ画像の画面を開く
-let exportBlob = null;
-let exportUrl = null;
+let exportItems = [];
+let activeExport = 0;
 const exporter = document.getElementById('exporter');
+const exportTabs = document.getElementById('exportTabs');
+function clearExports() {
+  document.getElementById('exportImg').removeAttribute('src');
+  document.getElementById('exportSave').removeAttribute('href');
+  for(const item of exportItems) URL.revokeObjectURL(item.url);
+  exportItems=[];
+  exportTabs.replaceChildren();
+}
+function showExport(index) {
+  const item=exportItems[index];
+  if (!item) return;
+  activeExport=index;
+  document.getElementById('exportImg').src=item.url;
+  document.getElementById('exportImg').alt=item.label+'のまとめ画像';
+  document.getElementById('exportSave').href=item.url;
+  document.getElementById('exportSave').download=exportImageName(item.blob,item.id);
+  const format=item.blob.type==='image/png'?'PNG':'JPEG';
+  document.getElementById('exportNote').textContent=item.label+'｜'+format+'・'+(item.blob.size/1_000_000).toFixed(2)+' MB｜画像長押しでも保存できます';
+  [...exportTabs.children].forEach((tab,i)=>{tab.classList.toggle('active',i===index);tab.setAttribute('aria-pressed',String(i===index));});
+}
 document.getElementById('makeImage').onclick = async () => {
-  const btn = document.getElementById('makeImage');
-  btn.disabled = true; btn.textContent = '作っています…';
+  const btn=document.getElementById('makeImage');
+  btn.disabled=true;
+  clearExports();
   try {
-    exportBlob = await makeSummary();
-    if (exportUrl) URL.revokeObjectURL(exportUrl);
-    exportUrl = URL.createObjectURL(exportBlob);
-    document.getElementById('exportImg').src = exportUrl;
-    document.getElementById('exportSave').href = exportUrl;
-    document.getElementById('exportSave').download = exportImageName(exportBlob);
-    const format = exportBlob.type === 'image/png' ? 'PNG' : 'JPEG';
-    document.getElementById('exportNote').textContent =
-      format + '・' + (exportBlob.size / 1_000_000).toFixed(2) + ' MB｜保存できないときは画像を長押し';
+    for (let i=0;i<SUMMARY_SEASONS.length;i++) {
+      const group=SUMMARY_SEASONS[i];
+      btn.textContent='作成中… '+(i+1)+'/4';
+      const blob=await makeSummary(group);
+      exportItems.push({...group,blob,url:URL.createObjectURL(blob)});
+      const tab=document.createElement('button');
+      tab.type='button'; tab.className='export-tab'; tab.textContent=group.label;
+      const palette=summaryPalette(group.id);
+      tab.style.background=palette.bg;tab.style.color=palette.text;
+      tab.onclick=()=>showExport(i);exportTabs.append(tab);
+    }
+    showExport(0);
     exporter.classList.add('show');
-  } catch (error) {
-    console.error(error);
-    alert('まとめ画像を作成できませんでした。');
-  } finally {
-    btn.disabled = false; btn.textContent = 'まとめ画像を作成';
-  }
+  } catch(error) {
+    clearExports();console.error(error);alert('まとめ画像を作成できませんでした。');
+  } finally {btn.disabled=false;btn.textContent='まとめ画像を作成';}
 };
 // 投稿する文章（本文 ＋ タグ）を作る
 function postText() {
@@ -1424,24 +1487,19 @@ function postText() {
 
 // 「𝕏 に投稿する」ボタン
 document.getElementById('exportShare').onclick = async () => {
-  if (!exportBlob) return;
-  const file = new File([exportBlob], exportImageName(exportBlob), { type: exportBlob.type });
-
-  // スマホなど：共有メニューに画像と文章を渡す → メニューで X を選ぶ
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: postText() }); }
-    catch (e) { /* 共有をやめたときは何もしない */ }
+  if (exportItems.length !== 4) return;
+  const files=exportItems.map(item=>new File([item.blob],exportImageName(item.blob,item.id),{type:item.blob.type}));
+  if (navigator.canShare && navigator.canShare({files})) {
+    try { await navigator.share({files,text:postText()}); }
+    catch(error) {
+      if (error.name!=='AbortError') document.getElementById('exportNote').textContent='共有できませんでした。春夏秋冬を個別に保存し、Xで4枚添付してください。';
+    }
     return;
   }
-
-  // パソコンなど共有メニューが使えないとき：
-  // 画像を保存してから、文章が入った X の投稿画面を開く（画像は自分で添付する）
-  document.getElementById('exportSave').click();
-  window.open('https://x.com/intent/post?text=' + encodeURIComponent(postText()), '_blank');
-  document.getElementById('exportNote').textContent =
-    '画像を保存しました。開いた X の投稿画面で、画像のボタンから保存した画像を添付してね';
+  document.getElementById('exportNote').textContent='4枚の一括共有に非対応です。各季節を保存し、Xの投稿画面に4枚添付してください。';
+  window.open('https://x.com/intent/post?text='+encodeURIComponent(postText()),'_blank');
 };
-document.getElementById('exportClose').onclick = () => exporter.classList.remove('show');
+document.getElementById('exportClose').onclick = () => { exporter.classList.remove('show');clearExports(); };
 
 // ============================================================
 // はじめに：保存してあるものを読み込んで画面を作る
@@ -1456,6 +1514,7 @@ document.getElementById('exportClose').onclick = () => exporter.classList.remove
       state[key] = {
         img: v.img, none: v.none, w: v.w, h: v.h,
         ox: v.ox ?? DEFAULT_POS.ox, oy: v.oy ?? DEFAULT_POS.oy, z: v.z ?? DEFAULT_POS.z,
+        crop: v.crop ?? null,
         url: v.img ? URL.createObjectURL(v.img) : null,
       };
     }
