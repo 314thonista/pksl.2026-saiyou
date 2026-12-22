@@ -539,8 +539,7 @@
   </section>
   <section>
     <h3>制作・開発</h3>
-    <p>原作者：◎<br>改良・開発：◎</p>
-    <p><a href="https://github.com/akirahaan-blip/pksl.2026-saiyou" target="_blank" rel="noopener noreferrer">オリジナルのソースコード</a><br><a href="https://github.com/314thonista/pksl.2026-saiyou" target="_blank" rel="noopener noreferrer">改良版のソースコード</a></p>
+    <p>開発者：<a href="https://x.com/pokegnuuu" target="_blank" rel="noopener noreferrer">@pokegnuuu</a></p>
   </section>
   <section>
     <h3>使用素材・ライセンス</h3>
@@ -621,7 +620,6 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 <div class="overlay" id="exporter">
   <div class="export-tabs" id="exportTabs" aria-label="季節別のまとめ画像"></div>
   <img id="exportImg" alt="まとめ画像">
-  <div class="note" id="exportNote">保存できないときは、画像を長押しして「写真に保存」</div>
   <div class="row">
     <button class="btn" id="exportShare">𝕏 に4枚投稿する</button>
     <a class="btn sub" id="exportSave" style="text-decoration:none">表示中の画像を保存</a>
@@ -1238,8 +1236,8 @@ const C = {
 const SUMMARY_SEASONS = [
   { id: 'spring', label: '春', months: [3, 4, 5] },
   { id: 'summer', label: '夏', months: [6, 7, 8] },
-  { id: 'autumn', label: '秋', months: [9, 10, 11] },
-  { id: 'winter', label: '冬', months: [12, 1, 2] },
+  { id: 'autumn', label: '秋', months: [9, 10, 11], rowMonths: [[9], [10, 11]] },
+  { id: 'winter', label: '冬', months: [1, 2, 12], rowMonths: [[1, 2], [12]] },
 ];
 
 // 編集画面と同じ季節配色を利用する。
@@ -1297,7 +1295,9 @@ async function makeSummary(groupInfo) {
   const panelW = innerW + 2 * panelPad;
   const group = {
     ...groupInfo,
-    rows: packRows(cap, groupInfo.months.map(m => MONTHS.find(month => month.m === m))),
+    rows: groupInfo.rowMonths
+      ? groupInfo.rowMonths.map(row => row.map(m => MONTHS.find(month => month.m === m)))
+      : packRows(cap, groupInfo.months.map(m => MONTHS.find(month => month.m === m))),
     palette: summaryPalette(groupInfo.id),
   };
   const rowCount = group.rows.length;
@@ -1520,8 +1520,6 @@ function showExport(index) {
   document.getElementById('exportImg').alt=item.label+'のまとめ画像';
   document.getElementById('exportSave').href=item.url;
   document.getElementById('exportSave').download=exportImageName(item.blob,item.id);
-  const format=item.blob.type==='image/png'?'PNG':'JPEG';
-  document.getElementById('exportNote').textContent=item.label+'｜'+format+'・'+(item.blob.size/1_000_000).toFixed(2)+' MB｜画像長押しでも保存できます';
   [...exportTabs.children].forEach((tab,i)=>{tab.classList.toggle('active',i===index);tab.setAttribute('aria-pressed',String(i===index));});
 }
 document.getElementById('makeImage').onclick = async () => {
@@ -1562,11 +1560,11 @@ document.getElementById('exportShare').onclick = async () => {
   if (navigator.canShare && navigator.canShare({files})) {
     try { await navigator.share({files,text:postText()}); }
     catch(error) {
-      if (error.name!=='AbortError') document.getElementById('exportNote').textContent='共有できませんでした。春夏秋冬を個別に保存し、Xで4枚添付してください。';
+      if (error.name!=='AbortError') alert('共有できませんでした。春夏秋冬を個別に保存し、Xで4枚添付してください。');
     }
     return;
   }
-  document.getElementById('exportNote').textContent='4枚の一括共有に非対応です。各季節を保存し、Xの投稿画面に4枚添付してください。';
+  alert('4枚の一括共有に非対応です。各季節を保存し、Xの投稿画面に4枚添付してください。');
   window.open('https://x.com/intent/post?text='+encodeURIComponent(postText()),'_blank');
 };
 document.getElementById('exportClose').onclick = () => { exporter.classList.remove('show');clearExports(); };
