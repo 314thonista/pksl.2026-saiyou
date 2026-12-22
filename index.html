@@ -691,10 +691,10 @@ function monthWidth(n) {
 
 // 月を「段」に分ける。1段に入るのはポケモン cap 匹分まで（月の順番は変えない）
 // 例（cap=3）: [1月,2月,3月] [4月] [5月,6月] [7月] [8月] [9月] [10月] [11月,12月]
-function packRows(cap) {
+function packRows(cap, months = MONTHS) {
   const rows = [];
   let cur = [], used = 0;
-  for (const month of MONTHS) {
+  for (const month of months) {
     const w = Math.min(month.mons.length, cap);
     if (used + w > cap && cur.length) { rows.push(cur); cur = []; used = 0; }
     cur.push(month);
@@ -703,7 +703,6 @@ function packRows(cap) {
   if (cur.length) rows.push(cur);
   return rows;
 }
-const UNITS = 3;  // まとめ画像の1段：ポケモン3匹分
 // 枠（横 fw・縦 fh）の中に画像をどう置くかを計算する
 // 返すのは、画像の横幅・縦幅と、左上の位置
 function placement(iw, ih, fw, fh, pos) {
@@ -1141,62 +1140,139 @@ const C = {
   margin: 40, gap: 20, cellW: 340, head: 50, picH: 300, nameH: 56, pad: 12, top: 130, bottom: 50, slotGap: 8,
 };
 
+// 季節ごとの2×2配置。元の画像枠の縦横比は slotSize() のまま。
+const SUMMARY_SEASONS = [
+  { id: 'spring', label: '春', months: [3, 4, 5] },
+  { id: 'summer', label: '夏', months: [6, 7, 8] },
+  { id: 'autumn', label: '秋', months: [9, 10, 11] },
+  { id: 'winter', label: '冬', months: [12, 1, 2] },
+];
+
+// 編集画面と同じ季節配色を利用する。
+function summaryPalette(season) {
+  const button = document.querySelector('.month-add[data-season="' + season + '"]');
+  const fallback = {
+    spring: ['#fce2eb', '#f3cadb', '#87445d', '#b7597d'],
+    summer: ['#fff0c4', '#f2df9f', '#785711', '#a67919'],
+    autumn: ['#f9e2cb', '#efd0b2', '#874c29', '#b56a33'],
+    winter: ['#dceefa', '#c6e1f3', '#335e7c', '#457fa7'],
+  }[season];
+  const css = button ? getComputedStyle(button) : null;
+  const color = (key, i) => css?.getPropertyValue('--season-' + key).trim() || fallback[i];
+  return { bg: color('bg', 0), border: color('border', 1), text: color('text', 2), accent: color('accent', 3) };
+}
+
+// 編集画面で使っているLucide SVGをCanvasにも同じ形で描く。
+function drawSummaryIcon(ctx, season, x, y, size, color) {
+  const svg = new DOMParser().parseFromString(
+    '<svg xmlns="http://www.w3.org/2000/svg">' + MONTH_LABEL_ICONS[season] + '</svg>', 'image/svg+xml'
+  ).documentElement;
+  ctx.save();
+  ctx.translate(x + size / 2, y + size / 2);
+  if (season === 'winter') ctx.rotate(Math.PI / 6);
+  ctx.scale(size / 24, size / 24);
+  ctx.translate(-12, -12);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const el of svg.children) {
+    if (el.localName === 'path') ctx.stroke(new Path2D(el.getAttribute('d')));
+    else if (el.localName === 'circle') {
+      ctx.beginPath();
+      ctx.arc(+el.getAttribute('cx'), +el.getAttribute('cy'), +el.getAttribute('r'), 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (el.localName === 'line') {
+      ctx.beginPath();
+      ctx.moveTo(+el.getAttribute('x1'), +el.getAttribute('y1'));
+      ctx.lineTo(+el.getAttribute('x2'), +el.getAttribute('y2'));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 async function makeSummary() {
-  // 画像に使うフォントの読み込みを待つ
   await document.fonts.load('800 40px "M PLUS 1p"');
   await document.fonts.load('700 18px "M PLUS 1p"');
 
-  const css = getComputedStyle(document.documentElement);
-  const col = n => css.getPropertyValue(n).trim();
   const cellH = C.head + C.picH + C.nameH + C.pad;
-  const rows = packRows(UNITS);
-  const W = C.margin * 2 + monthWidth(UNITS);
-  const H = C.top + cellH * rows.length + C.gap * (rows.length - 1) + C.bottom;
+  const cap = 4;
+  const panelPad = 24, panelHead = 76, panelGap = 24;
+  const innerW = monthWidth(cap);
+  const panelW = innerW + 2 * panelPad;
+  const groups = SUMMARY_SEASONS.map(group => ({
+    ...group,
+    rows: packRows(cap, group.months.map(m => MONTHS.find(month => month.m === m))),
+    palette: summaryPalette(group.id),
+  }));
+  const maxRows = Math.max(...groups.map(group => group.rows.length));
+  const panelH = panelHead + maxRows * cellH + (maxRows - 1) * C.gap + panelPad;
+  const W = C.margin * 2 + panelW * 2 + panelGap;
+  const H = C.top + panelH * 2 + panelGap + C.bottom;
 
-  // それぞれの月のマスをどこに置くか決める（段が埋まらないときは真ん中に寄せる）
-  const places = [];
-  rows.forEach((row, r) => {
-    const units = row.reduce((sum, mo) => sum + mo.mons.length, 0);
-    let x = C.margin + (monthWidth(UNITS) - monthWidth(units)) / 2;
-    const y = C.top + r * (cellH + C.gap);
-    for (const month of row) {
-      const boxW = monthWidth(month.mons.length);
-      places.push({ month, x, y, boxW });
-      x += boxW + C.gap;
-    }
-  });
-
-  // なるべく大きく描く。ただし X は縦横 4096 ピクセルより大きい画像を自動で縮めて
-  // ぼやけるので、縦がそれを超えない倍率にする
-  const S = Math.min(2, 4096 / H);
+  // Xの画像サイズ上限を縦横ともに考慮。
+  const S = Math.min(2, 4096 / Math.max(W, H));
   const cv = document.createElement('canvas');
-  cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+  cv.width = Math.round(W * S);
+  cv.height = Math.round(H * S);
   const ctx = cv.getContext('2d');
   ctx.scale(S, S);
 
-  // 背景とタイトル
-  ctx.fillStyle = col('--bg');
+  ctx.fillStyle = '#fff8e8';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = col('--accent');
-  ctx.font = '800 48px "M PLUS 1p"';
+  ctx.fillStyle = '#38692c';
+  ctx.font = '800 62px "M PLUS 1p"';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${YEAR} 採用個体カレンダー`, W / 2, C.top / 2 + 6);
 
-  for (const { month: { m, mons }, x, y, boxW } of places) {
-    // マスの背景
-    roundRect(ctx, x, y, boxW, cellH, 18);
-    ctx.fillStyle = col('--card'); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = col('--line'); ctx.stroke();
+  const places = [];
+  groups.forEach((group, i) => {
+    const { palette } = group;
+    const gx = C.margin + (i % 2) * (panelW + panelGap);
+    const gy = C.top + Math.floor(i / 2) * (panelH + panelGap);
+    roundRect(ctx, gx, gy, panelW, panelH, 26);
+    ctx.fillStyle = palette.bg;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = palette.border;
+    ctx.stroke();
 
-    // 「○月」
-    ctx.fillStyle = col('--accent');
+    const headingY = gy + panelHead / 2;
+    drawSummaryIcon(ctx, group.id, gx + panelPad + 4, headingY - 19, 38, palette.accent);
+    ctx.font = '800 38px "M PLUS 1p"';
+    ctx.fillStyle = palette.text;
+    ctx.textAlign = 'left';
+    ctx.fillText(group.label, gx + panelPad + 54, headingY);
+    ctx.font = '700 23px "M PLUS 1p"';
+    ctx.textAlign = 'right';
+    ctx.fillText(group.months.map(m => m + '月').join('・'), gx + panelW - panelPad, headingY);
+
+    group.rows.forEach((row, r) => {
+      const units = row.reduce((sum, month) => sum + month.mons.length, 0);
+      let x = gx + panelPad + (innerW - monthWidth(units)) / 2;
+      const y = gy + panelHead + r * (cellH + C.gap);
+      for (const month of row) {
+        const boxW = monthWidth(month.mons.length);
+        places.push({ month, x, y, boxW, palette });
+        x += boxW + C.gap;
+      }
+    });
+  });
+
+  for (const { month: { m, mons }, x, y, boxW, palette } of places) {
+    roundRect(ctx, x, y, boxW, cellH, 18);
+    ctx.fillStyle = '#fffdf6';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = palette.border;
+    ctx.stroke();
+
+    ctx.fillStyle = palette.text;
     ctx.font = '800 28px "M PLUS 1p"';
     ctx.textAlign = 'left';
     ctx.fillText(`${m}月`, x + 16, y + C.head / 2 + 6);
-    // 「○月」の横に季節のマーク
-    const monthW = ctx.measureText(`${m}月`).width;
-    drawSeason(ctx, m, x + 16 + monthW + 6, y + C.head / 2 + 6 - 11, 22);
 
     // ポケモンごとの枠
     const sw = slotSize(mons.length).w;
@@ -1208,13 +1284,13 @@ async function makeSummary() {
 
       ctx.save();
       roundRect(ctx, sx, sy, sw, C.picH, 12);
-      ctx.fillStyle = col('--slot'); ctx.fill();
+      ctx.fillStyle = palette.bg; ctx.fill();
       ctx.clip();
       if (s.none) {
         // ページと同じ見た目：灰色の背景に濃い × と「採用なし」
-        ctx.fillStyle = col('--none-bg');
+        ctx.fillStyle = '#f2efe4';
         ctx.fillRect(sx, sy, sw, C.picH);
-        ctx.fillStyle = col('--text');
+        ctx.fillStyle = '#3b502d';
         ctx.font = `800 ${Math.min(120, sw * 0.8)}px "M PLUS 1p"`;
         ctx.textAlign = 'center';
         ctx.fillText('×', sx + sw / 2, sy + C.picH / 2 - 10);
@@ -1226,7 +1302,7 @@ async function makeSummary() {
         const p = placement(img.width, img.height, sw, C.picH, s);
         ctx.drawImage(img, sx + p.left, sy + p.top, p.dw, p.dh);
       } else {
-        ctx.fillStyle = col('--muted');
+        ctx.fillStyle = palette.accent;
         ctx.font = '700 18px "M PLUS 1p"';
         ctx.textAlign = 'center';
         ctx.fillText('―', sx + sw / 2, sy + C.picH / 2);
@@ -1234,7 +1310,7 @@ async function makeSummary() {
       ctx.restore();
 
       // 名前（長いときは2行にする）
-      ctx.fillStyle = col('--text');
+      ctx.fillStyle = '#3b502d';
       ctx.textAlign = 'center';
       drawName(ctx, name, sx + sw / 2, sy + C.picH + C.nameH / 2, sw);
     }
