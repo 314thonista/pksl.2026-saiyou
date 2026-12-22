@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>2026 採用個体カレンダー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -221,21 +221,365 @@
   .zoom input { width: 180px; accent-color: var(--accent); }
 
   footer { max-width: 1000px; margin: 20px auto 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.6; }
+
+  /* 編集画面は月ごとの連続した横スクロール。まとめ画像用の色変数は維持する。 */
+  :root {
+    --ui-bg: #fff8e8;
+    --ui-card: #fffdf6;
+    --ui-line: #e2e9c8;
+    --ui-text: #3b502d;
+    --ui-muted: #788269;
+    --ui-accent: #4c8638;
+  }
+  html, body { height: 100%; color-scheme: light; }
+  body {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: -apple-system, BlinkMacSystemFont, "M PLUS 1p", sans-serif;
+    font-weight: 600;
+  }
+  header {
+    flex: 0 0 auto;
+    display: block;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: env(safe-area-inset-top, 0px) 10px 5px;
+    background: var(--ui-bg);
+  }
+  h1 {
+    margin: 7px 0 9px;
+    color: #38692c;
+    text-align: center;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .month-nav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 4px;
+  }
+  .month-nav::-webkit-scrollbar { display: none; }
+  .month-tab {
+    flex: 1 0 27px;
+    height: 32px;
+    min-width: 27px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--ui-card);
+    color: var(--ui-muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .month-tab.empty { color: #788269; background: #f1f1e5; }
+  .month-tab:not(.empty):not(.active) { background: #e0f0c7; color: #355d28; }
+  .month-tab.active { background: var(--ui-accent); color: #fff; }
+  .grid {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    overflow-anchor: none;
+    scrollbar-width: thin;
+    background: var(--ui-card);
+    --photo-width: min(76vw, 270px);
+  }
+  .month {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    min-width: 94px;
+    height: 100%;
+    border: 0;
+    border-right: 1px solid var(--ui-line);
+    border-radius: 0;
+    background: transparent;
+    padding: 8px 10px 10px;
+  }
+  .month h2 {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    font-size: 13px;
+    line-height: 28px;
+  }
+  .month-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    min-width: 88px;
+    min-height: 34px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: var(--season-bg, #e0f0c7);
+    border-color: var(--season-border, #d0e5b0);
+    color: var(--season-text, #355d28);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    padding: 6px 10px;
+    touch-action: manipulation;
+  }
+  /* 季節ごとの明るい月ラベル。未登録でも季節の色は残す。 */
+  .month-add[data-season="spring"] {
+    --season-bg: #fce2eb; --season-border: #f3cadb;
+    --season-text: #87445d; --season-accent: #b7597d; --season-active: #f7cddd;
+  }
+  .month-add[data-season="summer"] {
+    --season-bg: #fff0c4; --season-border: #f2df9f;
+    --season-text: #785711; --season-accent: #a67919; --season-active: #ffe7a3;
+  }
+  .month-add[data-season="autumn"] {
+    --season-bg: #f9e2cb; --season-border: #efd0b2;
+    --season-text: #874c29; --season-accent: #b56a33; --season-active: #f3d0ae;
+  }
+  .month-add[data-season="winter"] {
+    --season-bg: #dceefa; --season-border: #c6e1f3;
+    --season-text: #335e7c; --season-accent: #457fa7; --season-active: #c4e3f7;
+  }
+  .month-add .season { width: 18px; height: 18px; flex: 0 0 18px; color: var(--season-accent); }
+  .month-add[data-season="winter"] .season { transform: rotate(30deg); }
+  .month-add .add-icon { color: var(--season-accent, #628148); font-size: 18px; line-height: 1; font-weight: 400; margin-left: 2px; }
+  .month-add:active { background: var(--season-active, #cde5a8); }
+  .month-add:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+  .slots {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 10px;
+    align-items: stretch;
+    padding-top: 6px;
+  }
+  .slots:empty { display: none; }
+  .slots .slot {
+    display: flex;
+    flex: 0 0 var(--photo-width);
+    width: var(--photo-width);
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .pic {
+    border: 1px solid var(--ui-line);
+    border-radius: 9px;
+    aspect-ratio: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    background: var(--ui-bg);
+    color: var(--ui-muted);
+  }
+  .pic img {
+    position: static;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .pic.none {
+    border: 1px solid #e1dfd2;
+    background: #f2efe4;
+  }
+  .pic .batsu, .pic .batsu-label { color: var(--ui-muted); }
+  .name {
+    color: var(--ui-text);
+    flex: 0 0 auto;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    min-height: 20px;
+    margin-top: 7px;
+  }
+  .bottom-bar {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: var(--ui-bg);
+  }
+  .bottom-bar .btn {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    border-radius: 9px;
+    background: var(--ui-accent);
+    color: white;
+    font-size: 14px;
+  }
+  .overlay {
+    background: rgba(35, 47, 24, .72);
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .overlay .btn {
+    border-radius: 7px;
+    background: var(--ui-accent);
+    color: white;
+    font-size: 13px;
+  }
+  .overlay .btn.sub {
+    background: var(--ui-card);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-line);
+  }
+  .picker-panel {
+    width: min(100%, 440px);
+    max-height: 80vh;
+    overflow-y: auto;
+    border: 1px solid var(--ui-line);
+    border-radius: 12px;
+    padding: 15px;
+    background: var(--ui-card);
+    color: var(--ui-text);
+  }
+  .picker-panel h2 { margin: 0 0 5px; font-size: 17px; }
+  .picker-panel p { margin: 0 0 10px; font-size: 12px; color: var(--ui-muted); }
+  .picker-row { display: flex; align-items: center; gap: 6px; padding: 9px 0; border-top: 1px solid var(--ui-line); }
+  .picker-info { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+  .picker-info small { display: block; color: var(--ui-muted); font-size: 11px; }
+  .picker-panel { box-shadow: 0 8px 30px rgba(45, 65, 26, .15); }
+  .picker-row .btn { white-space: nowrap; padding: 8px 10px; font-size: 12px; }
+  .picker-close { margin-top: 10px; width: 100%; }
+  .frame { background: var(--ui-bg); outline-color: var(--ui-accent); }
+  .zoom input { accent-color: var(--ui-accent); }
+  .scroll-tail { flex: 0 0 auto; height: 1px; pointer-events: none; }
+
+  #editor .crop-frame {
+    outline: none; border-radius: 0; overflow: hidden; background: #222;
+    position: relative; touch-action: none; cursor: default;
+  }
+  #editor .crop-frame img { inset: 0; width: 100%; height: 100%; object-fit: fill; }
+  .crop-box {
+    position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 300vmax rgba(0,0,0,.55);
+    cursor: move; touch-action: none; background: transparent;
+  }
+  .crop-box::before, .crop-box::after {
+    content: ''; position: absolute; pointer-events: none;
+    border: 0 solid rgba(255,255,255,.5);
+  }
+  .crop-box::before { left: 33.333%; right: 33.333%; top: 0; bottom: 0; border-left-width: 1px; border-right-width: 1px; }
+  .crop-box::after { top: 33.333%; bottom: 33.333%; left: 0; right: 0; border-top-width: 1px; border-bottom-width: 1px; }
+  .crop-handle {
+    position: absolute; z-index: 1; width: 28px; height: 28px;
+    transform: translate(-50%,-50%); touch-action: none;
+  }
+  .crop-handle::before { content: ''; position: absolute; inset: 9px; background: white; border: 1px solid #777; border-radius: 50%; }
+  .crop-handle[data-handle="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+  .crop-handle[data-handle="n"] { left: 50%; top: 0; cursor: ns-resize; }
+  .crop-handle[data-handle="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+  .crop-handle[data-handle="w"] { left: 0; top: 50%; cursor: ew-resize; }
+  .crop-handle[data-handle="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+  .crop-handle[data-handle="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+  .crop-handle[data-handle="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+  .crop-handle[data-handle="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+  .export-tabs { display: flex; gap: 8px; width: min(100%, 420px); flex-shrink: 0; }
+  .export-tab { flex: 1; border: 2px solid transparent; border-radius: 7px; padding: 8px 0; cursor: pointer; font: inherit; }
+  .export-tab.active { border-color: currentColor; }
+  #exportImg { flex: 0 1 auto; min-height: 0; max-height: calc(100dvh - 240px); object-fit: contain; }
+  #exporter .row { flex-shrink: 0; }
+
+  .title-row { display: grid; grid-template-columns: 36px minmax(0,1fr) 36px; align-items: center; }
+  .title-row h1 { grid-column: 2; }
+  .about-open { grid-column: 3; display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: transparent; color: var(--ui-muted); padding: 0; cursor: pointer; }
+  #aboutDialog { width: min(92vw, 480px); max-height: 85vh; max-height: 85dvh; overflow: auto; margin: auto; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-card); color: var(--ui-text); padding: 20px; font: inherit; font-size: 13px; line-height: 1.7; }
+  #aboutDialog::backdrop { background: rgba(35,47,24,.55); }
+  .about-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .about-title h2 { margin: 0; font-size: 18px; color: #38692c; }
+  #aboutClose { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 8px; background: #e0f0c7; color: #355d28; font: inherit; font-size: 22px; cursor: pointer; }
+  #aboutDialog section { border-top: 1px solid var(--ui-line); padding-top: 12px; margin-top: 14px; }
+  #aboutDialog h3 { margin: 0 0 6px; font-size: 14px; }
+  #aboutDialog p { margin: 6px 0; font-weight: 500; }
+  #aboutDialog .rights-line { font-size: 11px; color: var(--ui-muted); }
+  #aboutDialog a { color: #38692c; text-decoration: underline; overflow-wrap: anywhere; }
+  #aboutDialog summary { cursor: pointer; color: #38692c; }
+  #aboutDialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10px; font-weight: 400; }
+  .about-open:focus-visible, #aboutClose:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>2026 採用個体カレンダー</h1>
-  <button class="btn" id="makeImage">🖼 まとめ画像を作る</button>
+  <div class="title-row">
+    <h1>2026 採用個体カレンダー</h1>
+    <button type="button" id="aboutOpen" class="about-open" aria-label="このツールについて" aria-haspopup="dialog" aria-controls="aboutDialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+  <nav class="month-nav" id="monthNav" aria-label="月を選択"></nav>
 </header>
 
-<main class="grid" id="grid"></main>
+<main class="grid" id="grid" aria-label="月別採用個体"></main>
 
-<footer>
-  枠をタップするとスクショを選べます。採用しなかったポケモンは「採用なし」を押すと × になります。<br>
-  スクショはこのブラウザの中だけに保存されます（ほかのスマホやパソコンからは見えません）。
-</footer>
+<dialog id="aboutDialog" aria-labelledby="aboutTitle">
+  <div class="about-title"><h2 id="aboutTitle">このツールについて</h2><button type="button" id="aboutClose" aria-label="閉じる">×</button></div>
+  <section>
+    <h3>非公式ファンツールについて</h3>
+    <p>本ツールは『Pokémon Sleep（ポケモンスリープ）』のファン活動の一環として、個人が制作した非公式のファンツールです。</p>
+    <p>株式会社ポケモン、任天堂株式会社、株式会社クリーチャーズ、株式会社ゲームフリーク、株式会社SELECT BUTTONおよびその他の公式関係者とは一切関係ありません。</p>
+    <p>本ツールおよび生成画像に含まれるゲームの画像、キャラクター、名称等に関する著作権・商標権その他の権利は、それぞれの権利者に帰属します。</p>
+    <p class="rights-line">©Pokémon/Nintendo/Creatures/GAME FREAK<br>Pokémon Sleep is developed by SELECT BUTTON inc.</p>
+    <p><a href="https://www.pokemonsleep.net/" target="_blank" rel="noopener noreferrer">Pokémon Sleep 公式サイト</a></p>
+  </section>
+  <section>
+    <h3>制作・開発</h3>
+    <p>開発者：<a href="https://x.com/pokegnuuu" target="_blank" rel="noopener noreferrer">@pokegnuuu</a></p>
+  </section>
+  <section>
+    <h3>使用素材・ライセンス</h3>
+    <p><a href="https://lucide.dev/" target="_blank" rel="noopener noreferrer">Lucide Icons</a> — ISC License（一部 Feather / MIT）</p>
+    <details><summary>アイコンのライセンス原文</summary><pre>ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+</pre></details>
+    <p><a href="https://github.com/googlefonts/MPLUS_1P" target="_blank" rel="noopener noreferrer">M PLUS 1p</a> — SIL Open Font License 1.1</p>
+  </section>
+  <section>
+    <h3>画像データについて</h3>
+    <p>登録したスクリーンショットはお使いのブラウザ内に保存され、本ツールのサーバーにはアップロードされません。共有・投稿する際は、ご自身で公開内容をご確認ください。</p>
+  </section>
+</dialog>
+
+<div class="bottom-bar">
+  <button class="btn" id="makeImage">まとめ画像を作成</button>
+</div>
+
+<div class="overlay" id="monthPicker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+  <div class="picker-panel">
+    <h2 id="pickerTitle"></h2>
+    <p>この月に実装されたポケモンから選択してください。画像はこのブラウザ内に保存されます。</p>
+    <div id="pickerList"></div>
+    <button class="btn sub picker-close" id="pickerClose">閉じる</button>
+  </div>
+</div>
 
 <!-- スクショを選ぶための見えない部品 -->
 <input type="file" id="fileInput" accept="image/*" hidden>
@@ -244,7 +588,7 @@
 <div class="overlay" id="viewer">
   <img id="viewerImg" alt="">
   <div class="row">
-    <button class="btn" id="viewerEdit">見せる部分を選ぶ</button>
+    <button class="btn" id="viewerEdit">まとめ画像の範囲を調整</button>
     <button class="btn sub" id="viewerChange">画像を変える</button>
     <button class="btn sub" id="viewerDelete">画像を消す</button>
     <button class="btn sub" id="viewerClose">閉じる</button>
@@ -253,16 +597,18 @@
 
 <!-- 見せる部分を選ぶ画面 -->
 <div class="overlay" id="editor">
-  <div class="note">指でずらして、まとめ画像に入れる部分を選んでね（2本指で大きさも変えられます）</div>
-  <div class="frame" id="editFrame"><img id="editImg" alt=""></div>
-  <div class="row zoom">
-    <span>小さく</span>
-    <input type="range" id="editZoom" min="0" max="1000" step="1">
-    <span>大きく</span>
+  <div class="note">画像全体から切り抜く範囲を選択。枠内をドラッグして移動、角や辺をドラッグしてサイズを変更できます。</div>
+  <div class="frame crop-frame" id="editFrame">
+    <img id="editImg" alt="元の画像" draggable="false">
+    <div id="cropBox" class="crop-box" aria-label="切り抜き範囲">
+      <span class="crop-handle" data-handle="nw"></span><span class="crop-handle" data-handle="n"></span><span class="crop-handle" data-handle="ne"></span>
+      <span class="crop-handle" data-handle="w"></span><span class="crop-handle" data-handle="e"></span>
+      <span class="crop-handle" data-handle="sw"></span><span class="crop-handle" data-handle="s"></span><span class="crop-handle" data-handle="se"></span>
+    </div>
   </div>
   <div class="row">
-    <button class="btn sub" id="editFit">全体を入れる</button>
-    <button class="btn sub" id="editReset">はじめの位置</button>
+    <button class="btn sub" id="editFit">画像全体</button>
+    <button class="btn sub" id="editReset">リセット</button>
   </div>
   <div class="row">
     <button class="btn" id="editOk">決定</button>
@@ -272,16 +618,24 @@
 
 <!-- まとめ画像の画面 -->
 <div class="overlay" id="exporter">
+  <div class="export-tabs" id="exportTabs" aria-label="季節別のまとめ画像"></div>
   <img id="exportImg" alt="まとめ画像">
-  <div class="note" id="exportNote">保存できないときは、画像を長押しして「写真に保存」</div>
   <div class="row">
-    <button class="btn" id="exportShare">𝕏 に投稿する</button>
-    <a class="btn sub" id="exportSave" style="text-decoration:none">画像を保存</a>
+    <button class="btn" id="exportShare">𝕏 に4枚投稿する</button>
+    <a class="btn sub" id="exportSave" style="text-decoration:none">表示中の画像を保存</a>
     <button class="btn sub" id="exportClose">閉じる</button>
   </div>
 </div>
 
 <script>
+const aboutDialog = document.getElementById('aboutDialog');
+document.getElementById('aboutOpen').addEventListener('click', () => aboutDialog.showModal());
+document.getElementById('aboutClose').addEventListener('click', () => aboutDialog.close());
+aboutDialog.addEventListener('click', event => {
+  if (event.target !== aboutDialog) return;
+  const rect = aboutDialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) aboutDialog.close();
+});
 // ============================================================
 // 月ごとのポケモン（2026年に実装されたもの）
 // 名前を変えたいときは、ここだけ書き換えればよい
@@ -309,7 +663,7 @@ const POST_TAGS = ['2026年実装個体を振り返る'];
 // 投稿の最後に付けるツールのリンク（見た人が自分でも作れるように）
 const TOOL_URL = 'https://pksl-2026-saiyou.vercel.app';
 // まとめ画像のファイル名
-const IMAGE_NAME = `${YEAR}-saiyou.jpg`;
+function exportImageName(blob, season) { return `${YEAR}-saiyou-${season}.${blob.type === 'image/png' ? 'png' : 'jpg'}`; }
 
 // ============================================================
 // 保存のしくみ（IndexedDB ＝ ブラウザの中の大きめの保存場所）
@@ -387,12 +741,17 @@ function seasonOf(m) {
   return 'winter';
 }
 // ページ用：マークを SVG（＝形を数字で書いた画像）にする
+// Lucide (ISC license): flower, sun, leaf v0.456.0; snowflake v0.469.0.
+// https://github.com/lucide-icons/lucide/tree/0.456.0/icons
+// https://github.com/lucide-icons/lucide/blob/0.469.0/icons/snowflake.svg
+const MONTH_LABEL_ICONS = {
+  "spring": "<circle cx=\"12\" cy=\"12\" r=\"3\" /><path d=\"M12 16.5A4.5 4.5 0 1 1 7.5 12 4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 1 1 4.5 4.5 4.5 4.5 0 1 1-4.5 4.5\" /><path d=\"M12 7.5V9\" /><path d=\"M7.5 12H9\" /><path d=\"M16.5 12H15\" /><path d=\"M12 16.5V15\" /><path d=\"m8 8 1.88 1.88\" /><path d=\"M14.12 9.88 16 8\" /><path d=\"m8 16 1.88-1.88\" /><path d=\"M14.12 14.12 16 16\" />",
+  "summer": "<circle cx=\"12\" cy=\"12\" r=\"4\" /><path d=\"M12 2v2\" /><path d=\"M12 20v2\" /><path d=\"m4.93 4.93 1.41 1.41\" /><path d=\"m17.66 17.66 1.41 1.41\" /><path d=\"M2 12h2\" /><path d=\"M20 12h2\" /><path d=\"m6.34 17.66-1.41 1.41\" /><path d=\"m19.07 4.93-1.41 1.41\" />",
+  "autumn": "<path d=\"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z\" /><path d=\"M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12\" />",
+  "winter": "<path d=\"m10 20-1.25-2.5L6 18\" /><path d=\"M10 4 8.75 6.5 6 6\" /><path d=\"m14 20 1.25-2.5L18 18\" /><path d=\"m14 4 1.25 2.5L18 6\" /><path d=\"m17 21-3-6h-4\" /><path d=\"m17 3-3 6 1.5 3\" /><path d=\"M2 12h6.5L10 9\" /><path d=\"m20 10-1.5 2 1.5 2\" /><path d=\"M22 12h-6.5L14 15\" /><path d=\"m4 10 1.5 2L4 14\" /><path d=\"m7 21 3-6-1.5-3\" /><path d=\"m7 3 3 6h4\" />"
+};
 function seasonSvg(m) {
-  const parts = SEASON_ICONS[seasonOf(m)].map(p => (p.rot || [0]).map(r =>
-    `<path d="${p.d}" transform="rotate(${r} 12 12)" ` +
-    (p.fill ? `fill="${p.fill}"` : `fill="none" stroke="${p.stroke}" stroke-width="${p.w}" stroke-linecap="round" stroke-linejoin="round"`) +
-    '/>').join('')).join('');
-  return `<svg class="season" viewBox="0 0 24 24" aria-hidden="true">${parts}</svg>`;
+  return `<svg class="season" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MONTH_LABEL_ICONS[seasonOf(m)]}</svg>`;
 }
 // まとめ画像用：マークを (x, y) に size の大きさで描く
 function drawSeason(ctx, m, x, y, size) {
@@ -437,10 +796,10 @@ function monthWidth(n) {
 
 // 月を「段」に分ける。1段に入るのはポケモン cap 匹分まで（月の順番は変えない）
 // 例（cap=3）: [1月,2月,3月] [4月] [5月,6月] [7月] [8月] [9月] [10月] [11月,12月]
-function packRows(cap) {
+function packRows(cap, months = MONTHS) {
   const rows = [];
   let cur = [], used = 0;
-  for (const month of MONTHS) {
+  for (const month of months) {
     const w = Math.min(month.mons.length, cap);
     if (used + w > cap && cur.length) { rows.push(cur); cur = []; used = 0; }
     cur.push(month);
@@ -449,11 +808,6 @@ function packRows(cap) {
   if (cur.length) rows.push(cur);
   return rows;
 }
-const UNITS = 3;  // まとめ画像の1段：ポケモン3匹分
-// ページの1段：パソコンは3匹分、スマホは2匹分（スマホの3匹の月は 2匹＋1匹 の2行になる）
-const phoneQuery = window.matchMedia('(max-width: 640px)');
-const pageUnits = () => phoneQuery.matches ? 2 : 3;
-
 // 枠（横 fw・縦 fh）の中に画像をどう置くかを計算する
 // 返すのは、画像の横幅・縦幅と、左上の位置
 function placement(iw, ih, fw, fh, pos) {
@@ -474,84 +828,215 @@ function minZoom(iw, ih, fw, fh) {
 // ============================================================
 // 画面を作る
 // ============================================================
-function render() {
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '';
-  const cap = pageUnits();
-  for (const row of packRows(cap)) {
-    // 1段分の入れもの
-    const line = document.createElement('div');
-    line.className = 'line';
-    grid.append(line);
-    for (const { m, mons } of row) {
-      const card = document.createElement('section');
-      card.className = 'month';
-      card.innerHTML = `<h2>${m}月${seasonSvg(m)}</h2>`;
-      // マスの横幅：ポケモン1匹分の幅 × 匹数（段の幅を cap 等分して計算）
-      const w = Math.min(mons.length, cap);
-      card.style.flex = `0 0 calc((100% - ${(cap - 1) * 12}px) / ${cap} * ${w} + ${(w - 1) * 12}px)`;
-      card.style.minWidth = '0';
-      const slots = document.createElement('div');
-      slots.className = 'slots';
-      slots.style.gridTemplateColumns = `repeat(${w}, minmax(0, 1fr))`;
+const grid = document.getElementById('grid');
+const monthNav = document.getElementById('monthNav');
+const monthPicker = document.getElementById('monthPicker');
+const monthTabs = new Map();
+let activeMonth = 1;
+let scrollFrame = 0;
+let pickerReturnFocus = null;
 
-      for (const name of mons) {
-        const key = keyOf(m, name);
-        const s = state[key] || {};
-        const slot = document.createElement('div');
-        slot.className = 'slot';
+for (const { m } of MONTHS) {
+  const tab = document.createElement('button');
+  tab.type = 'button';
+  tab.className = 'month-tab';
+  tab.textContent = m;
+  tab.setAttribute('aria-label', m + '月');
+  tab.addEventListener('click', () => {
+    const section = document.getElementById('month-' + m);
+    if (!section) return;
+    const left = grid.scrollLeft + section.getBoundingClientRect().left - grid.getBoundingClientRect().left;
+    grid.scrollTo({ left, behavior: 'smooth' });
+  });
+  monthNav.append(tab);
+  monthTabs.set(m, tab);
+}
 
-        // スクショの枠：画像あり／×／まだ空 の3通り
-        const pic = document.createElement('button');
-        pic.className = 'pic';
-        // 枠の形を、まとめ画像の枠と同じにする（ページで見た通りに画像に入る）
-        const size = slotSize(mons.length);
-        pic.style.aspectRatio = `${size.w} / ${size.h}`;
-        if (s.none) {
-          pic.classList.add('none');
-          // 今押したところだけ、× がポンと出る動きを付ける
-          const pop = key === justToggled ? ' pop' : '';
-          pic.innerHTML = `<span class="batsu${pop}">×</span><span class="batsu-label">採用なし</span>`;
-        } else if (s.url) {
-          pic.classList.add('has');
-          const img = document.createElement('img');
-          img.src = s.url;
-          img.alt = name;
-          // 選んだ「見せる部分」の位置に置く（枠の大きさに対する % で指定）
-          const p = placement(s.w, s.h, size.w, size.h, s);
-          img.style.width = (p.dw / size.w * 100) + '%';
-          img.style.height = (p.dh / size.h * 100) + '%';
-          img.style.left = (p.left / size.w * 100) + '%';
-          img.style.top = (p.top / size.h * 100) + '%';
-          pic.append(img);
-        } else {
-          pic.innerHTML = '<span class="hint"><b>＋</b>スクショ</span>';
-        }
-        pic.addEventListener('click', () => {
-          if (s.url && !s.none) openViewer(key);
-          else if (!s.none) pickImage(key);
-        });
-
-        const label = document.createElement('div');
-        label.className = 'name';
-        label.textContent = name;
-
-        // 採用なし（×）の切り替えボタン
-        const noneBtn = document.createElement('button');
-        noneBtn.className = 'none-btn' + (s.none ? ' on' : '');
-        noneBtn.textContent = s.none ? '✓ 採用なし' : '採用なし';
-        noneBtn.addEventListener('click', () => toggleNone(key));
-
-        slot.append(pic, label, noneBtn);
-        slots.append(slot);
-      }
-      card.append(slots);
-      line.append(card);
-    }
+function updateActiveMonth() {
+  const left = grid.getBoundingClientRect().left;
+  let current = 1;
+  for (const { m } of MONTHS) {
+    const section = document.getElementById('month-' + m);
+    if (section && section.getBoundingClientRect().left <= left + 2) current = m;
+    else break;
+  }
+  activeMonth = current;
+  for (const [m, tab] of monthTabs) {
+    tab.classList.toggle('active', m === current);
+    if (m === current) tab.setAttribute('aria-current', 'true');
+    else tab.removeAttribute('aria-current');
+  }
+  const selected = monthTabs.get(current);
+  const bounds = monthNav.getBoundingClientRect();
+  const tabBounds = selected.getBoundingClientRect();
+  if (tabBounds.left < bounds.left || tabBounds.right > bounds.right) {
+    monthNav.scrollLeft += tabBounds.left + tabBounds.width / 2 - bounds.left - bounds.width / 2;
   }
 }
-// スマホとパソコンの幅が切りかわったら（画面を回したときなど）並べ直す
-phoneQuery.addEventListener('change', render);
+
+grid.addEventListener('scroll', () => {
+  if (!scrollFrame) scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0;
+    updateActiveMonth();
+  });
+}, { passive: true });
+
+function resizeTail() {
+  // 画像はスクロールビューの高さに合わせ、スマホでは画面幅を超えないようにする。
+  const photoWidth = Math.max(100, Math.min(grid.clientWidth * 0.88, (grid.clientHeight - 80) * 9 / 16));
+  grid.style.setProperty('--photo-width', Math.floor(photoWidth) + 'px');
+  const last = document.getElementById('month-12');
+  const tail = document.getElementById('scrollTail');
+  if (last && tail) tail.style.width = Math.max(0, grid.clientWidth - last.offsetWidth) + 'px';
+}
+window.addEventListener('resize', () => { resizeTail(); updateActiveMonth(); });
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => { resizeTail(); updateActiveMonth(); }).observe(grid);
+}
+// PCの縦ホイールも横スクロールとして扱う。タッチや横トラックパッドはネイティブ動作。
+grid.addEventListener('wheel', e => {
+  if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+  const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? grid.clientWidth : 1;
+  grid.scrollLeft += e.deltaY * scale;
+  e.preventDefault();
+}, { passive: false });
+
+function render() {
+  // 登録・削除のたびに再描画しても、閲覧していた月の位置を保つ。
+  const oldLeft = grid.scrollLeft;
+  const oldSection = document.getElementById('month-' + activeMonth);
+  const anchor = oldSection ? oldSection.getBoundingClientRect().left - grid.getBoundingClientRect().left : null;
+  grid.innerHTML = '';
+  for (const { m, mons } of MONTHS) {
+    const card = document.createElement('section');
+    card.className = 'month';
+    card.id = 'month-' + m;
+    const hasPhotos = mons.some(name => {
+      const s = state[keyOf(m, name)];
+      return s && s.url && !s.none;
+    });
+    card.classList.toggle('empty', !hasPhotos);
+    monthTabs.get(m).classList.toggle('empty', !hasPhotos);
+
+    const heading = document.createElement('h2');
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'month-add';
+    add.dataset.season = seasonOf(m);
+    add.insertAdjacentHTML('afterbegin', seasonSvg(m));
+    const monthLabel = document.createElement('span');
+    monthLabel.textContent = m + '月';
+    const addIcon = document.createElement('span');
+    addIcon.className = 'add-icon';
+    addIcon.textContent = '+';
+    addIcon.setAttribute('aria-hidden', 'true');
+    add.append(monthLabel, addIcon);
+    add.setAttribute('aria-label', m + '月のポケモンを追加・編集');
+    add.addEventListener('click', () => openMonthPicker(m));
+    heading.append(add);
+    card.append(heading);
+
+    const slots = document.createElement('div');
+    slots.className = 'slots';
+    for (const name of mons) {
+      const key = keyOf(m, name);
+      const s = state[key] || {};
+      // 未登録の枠は表示しない。月の＋ボタンから対象ポケモンを選べる。
+      if (!s.none && !s.url) continue;
+      const slot = document.createElement('div');
+      slot.className = 'slot';
+      const pic = document.createElement('button');
+      pic.type = 'button';
+      pic.className = 'pic';
+      pic.setAttribute('aria-label', name + (s.none ? '：採用なしを編集' : '：画像を見る'));
+      if (s.none) {
+        pic.classList.add('none');
+        const pop = key === justToggled ? ' pop' : '';
+        pic.innerHTML = '<span class="batsu' + pop + '">×</span><span class="batsu-label">採用なし</span>';
+        pic.addEventListener('click', () => openMonthPicker(m));
+      } else {
+        pic.classList.add('has');
+        const img = document.createElement('img');
+        img.src = s.url;
+        img.alt = name;
+        img.draggable = false;
+        pic.append(img);
+        pic.addEventListener('click', () => openViewer(key));
+      }
+      const label = document.createElement('div');
+      label.className = 'name';
+      label.textContent = name;
+      slot.append(pic, label);
+      slots.append(slot);
+    }
+    card.append(slots);
+    grid.append(card);
+  }
+  const tail = document.createElement('div');
+  tail.id = 'scrollTail';
+  tail.className = 'scroll-tail';
+  tail.setAttribute('aria-hidden', 'true');
+  grid.append(tail);
+  resizeTail();
+  const section = document.getElementById('month-' + activeMonth);
+  if (section && anchor !== null) {
+    grid.scrollLeft += section.getBoundingClientRect().left - grid.getBoundingClientRect().left - anchor;
+  } else {
+    grid.scrollLeft = oldLeft;
+  }
+  updateActiveMonth();
+}
+
+function closeMonthPicker(restoreFocus = true) {
+  monthPicker.classList.remove('show');
+  if (restoreFocus && pickerReturnFocus && pickerReturnFocus.isConnected) pickerReturnFocus.focus({ preventScroll: true });
+  pickerReturnFocus = null;
+}
+
+function openMonthPicker(m) {
+  const month = MONTHS.find(item => item.m === m);
+  if (!month) return;
+  pickerReturnFocus = document.activeElement;
+  document.getElementById('pickerTitle').textContent = m + '月のポケモン';
+  const list = document.getElementById('pickerList');
+  list.replaceChildren();
+  for (const name of month.mons) {
+    const key = keyOf(m, name);
+    const s = state[key] || {};
+    const row = document.createElement('div');
+    row.className = 'picker-row';
+    const info = document.createElement('div');
+    info.className = 'picker-info';
+    info.textContent = name;
+    const status = document.createElement('small');
+    status.textContent = s.none ? '採用なし' : s.url ? '登録済み' : '未登録';
+    info.append(status);
+    const photo = document.createElement('button');
+    photo.className = 'btn';
+    photo.textContent = s.url && !s.none ? '見る' : '追加';
+    photo.addEventListener('click', () => {
+      closeMonthPicker(false);
+      if (s.url && !s.none) openViewer(key);
+      else pickImage(key);
+    });
+    const none = document.createElement('button');
+    none.className = 'btn sub';
+    none.textContent = s.none ? '解除' : '採用なし';
+    none.addEventListener('click', async () => {
+      closeMonthPicker(false);
+      try { await toggleNone(key); } catch (error) { alert('保存できませんでした。'); }
+    });
+    row.append(info, photo, none);
+    list.append(row);
+  }
+  monthPicker.classList.add('show');
+  document.getElementById('pickerClose').focus({ preventScroll: true });
+}
+document.getElementById('pickerClose').onclick = () => closeMonthPicker();
+monthPicker.addEventListener('click', e => { if (e.target === monthPicker) closeMonthPicker(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && monthPicker.classList.contains('show')) closeMonthPicker();
+});
 
 // ============================================================
 // スクショを選ぶ → 小さくして保存
@@ -570,32 +1055,28 @@ fileInput.addEventListener('change', async () => {
   if (!file || !pickingKey) return;
   const key = pickingKey;
   pickingKey = null;
-  const blob = await shrinkImage(file, 1400);  // 長い辺を1400pxまでに縮めて容量を節約
-  const dims = await imageSize(blob);
-  await saveSlot(key, { img: blob, none: false, ...dims, ...DEFAULT_POS });
-  render();
-  openEditor(key);  // 入れたらすぐ「見せる部分を選ぶ」画面を開く
+  try {
+    const blob = file; // 元画像を再圧縮せず保存
+    const dims = await imageSize(blob);
+    await saveSlot(key, { img: blob, none: false, ...dims, ...DEFAULT_POS });
+    render();
+    // 追加後は一覧に戻る。まとめ画像の切り抜きは画像タップから調整できる。
+  } catch (error) {
+    alert('画像を読み込めないか、保存できませんでした。');
+  }
 });
 
 // 画像の横と縦の大きさを調べる
 async function imageSize(blob) {
   const url = URL.createObjectURL(blob);
-  const img = await loadImage(url);
-  URL.revokeObjectURL(url);
-  return { w: img.width, h: img.height };
+  try {
+    const img = await loadImage(url);
+    return { w: img.naturalWidth, h: img.naturalHeight };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
-// 画像を縮める（JPEG にして保存容量を小さくする）
-async function shrinkImage(file, maxSide) {
-  const img = await loadImage(URL.createObjectURL(file));
-  const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-  const c = document.createElement('canvas');
-  c.width = Math.round(img.width * scale);
-  c.height = Math.round(img.height * scale);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  URL.revokeObjectURL(img.src);
-  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
-}
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -616,6 +1097,7 @@ async function saveSlot(key, value) {
     ox: value.ox ?? DEFAULT_POS.ox,
     oy: value.oy ?? DEFAULT_POS.oy,
     z: value.z ?? DEFAULT_POS.z,
+    crop: value.crop ?? null,
   };
   state[key] = { ...data, url: data.img ? URL.createObjectURL(data.img) : null };
   await dbPut(key, data);
@@ -660,158 +1142,233 @@ document.getElementById('viewerDelete').onclick = async () => {
 const editor = document.getElementById('editor');
 const editFrame = document.getElementById('editFrame');
 const editImg = document.getElementById('editImg');
-const editZoom = document.getElementById('editZoom');
-let edit = null;  // 編集中のもの { key, fw, fh, zmin, ox, oy, z }
+const cropBox = document.getElementById('cropBox');
+let edit = null, cropDrag = null;
+const clampCrop = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const fullCrop = () => ({ x: 0, y: 0, w: 1, h: 1 });
 
+// 以前のズーム・位置設定から、元画像の上の選択範囲を復元する。
+function initialCrop(key, s) {
+  if (s.crop) return { ...s.crop };
+  const size = slotSize(countOf[key]);
+  const p = placement(s.w, s.h, size.w, size.h, s);
+  const left = clampCrop(-p.left / p.dw, 0, 1);
+  const top = clampCrop(-p.top / p.dh, 0, 1);
+  const right = clampCrop((size.w - p.left) / p.dw, 0, 1);
+  const bottom = clampCrop((size.h - p.top) / p.dh, 0, 1);
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+function sizeCropEditor() {
+  if (!edit) return;
+  const s = state[edit.key];
+  const availableW = Math.max(1, window.innerWidth - 48);
+  const availableH = Math.max(1, window.innerHeight - 220);
+  const scale = Math.min(availableW / s.w, availableH / s.h);
+  editFrame.style.width = s.w * scale + 'px';
+  editFrame.style.height = s.h * scale + 'px';
+}
+function drawEdit() {
+  if (!edit) return;
+  const { x, y, w, h } = edit.rect;
+  Object.assign(cropBox.style, { left: x*100+'%', top: y*100+'%', width: w*100+'%', height: h*100+'%' });
+}
 function openEditor(key) {
   const s = state[key];
   if (!s || !s.url) return;
-  const size = slotSize(countOf[key]);
-  // 枠を画面に入るいちばん大きな大きさにする（形はまとめ画像の枠と同じ）
-  const ratio = size.w / size.h;
-  const maxH = window.innerHeight - 280;
-  const maxW = window.innerWidth - 40;
-  let fh = Math.max(160, maxH);
-  let fw = fh * ratio;
-  if (fw > maxW) { fw = maxW; fh = fw / ratio; }
-  editFrame.style.width = fw + 'px';
-  editFrame.style.height = fh + 'px';
+  const rect = initialCrop(key, s);
+  edit = { key, rect, initial: { ...rect } };
+  cropDrag = null;
   editImg.src = s.url;
-  edit = { key, fw, fh, zmin: minZoom(s.w, s.h, size.w, size.h), ox: s.ox, oy: s.oy, z: s.z };
-  drawEdit();
   editor.classList.add('show');
+  sizeCropEditor();
+  drawEdit();
 }
-
-// 編集中の画像を、今の位置と大きさで表示し直す
-function drawEdit() {
-  const s = state[edit.key];
-  edit.z = Math.min(ZOOM_MAX, Math.max(edit.zmin, edit.z));
-  const p = placement(s.w, s.h, edit.fw, edit.fh, edit);
-  editImg.style.width = p.dw + 'px';
-  editImg.style.height = p.dh + 'px';
-  editImg.style.left = p.left + 'px';
-  editImg.style.top = p.top + 'px';
-  // つまみの位置（倍率をなめらかに動かせるよう、対数で 0〜1000 に直す）
-  editZoom.value = Math.round(Math.log(edit.z / edit.zmin) / Math.log(ZOOM_MAX / edit.zmin) * 1000) || 0;
-}
-
-// 指（またはマウス）でずらす。2本指ならつまんで大きさを変える
-const pointers = new Map();
-let pinchStart = null;
+window.addEventListener('resize', sizeCropEditor);
 editFrame.addEventListener('pointerdown', e => {
+  if (!edit || cropDrag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (!cropBox.contains(e.target)) return;
+  e.preventDefault();
   editFrame.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size === 2) pinchStart = { dist: pinchDist(), z: edit.z };
+  cropDrag = {
+    id: e.pointerId, mode: e.target.closest('[data-handle]')?.dataset.handle || 'move',
+    x: e.clientX, y: e.clientY, rect: { ...edit.rect },
+    fw: editFrame.clientWidth, fh: editFrame.clientHeight,
+  };
 });
 editFrame.addEventListener('pointermove', e => {
-  if (!pointers.has(e.pointerId) || !edit) return;
-  const prev = pointers.get(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (pointers.size >= 2 && pinchStart) {
-    edit.z = pinchStart.z * pinchDist() / pinchStart.dist;
+  if (!edit || !cropDrag || e.pointerId !== cropDrag.id) return;
+  const d = cropDrag, r = d.rect;
+  const dx = (e.clientX - d.x) / d.fw, dy = (e.clientY - d.y) / d.fh;
+  if (d.mode === 'move') {
+    edit.rect = { ...r, x: clampCrop(r.x + dx, 0, 1 - r.w), y: clampCrop(r.y + dy, 0, 1 - r.h) };
   } else {
-    const s = state[edit.key];
-    const p = placement(s.w, s.h, edit.fw, edit.fh, edit);
-    const roomX = edit.fw - p.dw, roomY = edit.fh - p.dh;
-    if (Math.abs(roomX) > 0.5) edit.ox = clamp01(edit.ox + (e.clientX - prev.x) / roomX);
-    if (Math.abs(roomY) > 0.5) edit.oy = clamp01(edit.oy + (e.clientY - prev.y) / roomY);
+    let l=r.x, t=r.y, right=r.x+r.w, bottom=r.y+r.h;
+    const minW=Math.min(r.w, 24/d.fw), minH=Math.min(r.h, 24/d.fh);
+    if (d.mode.includes('w')) l=clampCrop(l+dx,0,right-minW);
+    if (d.mode.includes('e')) right=clampCrop(right+dx,l+minW,1);
+    if (d.mode.includes('n')) t=clampCrop(t+dy,0,bottom-minH);
+    if (d.mode.includes('s')) bottom=clampCrop(bottom+dy,t+minH,1);
+    edit.rect={x:l,y:t,w:right-l,h:bottom-t};
   }
   drawEdit();
 });
-const endPointer = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; };
-editFrame.addEventListener('pointerup', endPointer);
-editFrame.addEventListener('pointercancel', endPointer);
-// パソコンのマウスホイールでも大きさを変えられる
-editFrame.addEventListener('wheel', e => {
-  e.preventDefault();
-  edit.z *= e.deltaY < 0 ? 1.08 : 1 / 1.08;
-  drawEdit();
-}, { passive: false });
-
-function pinchDist() {
-  const [a, b] = [...pointers.values()];
-  return Math.hypot(a.x - b.x, a.y - b.y) || 1;
-}
-function clamp01(v) { return Math.min(1, Math.max(0, v)); }
-
-editZoom.addEventListener('input', () => {
-  edit.z = edit.zmin * Math.pow(ZOOM_MAX / edit.zmin, editZoom.value / 1000);
-  drawEdit();
-});
-document.getElementById('editFit').onclick = () => { edit.z = edit.zmin; edit.ox = 0.5; edit.oy = 0.5; drawEdit(); };
-document.getElementById('editReset').onclick = () => { Object.assign(edit, DEFAULT_POS); drawEdit(); };
-document.getElementById('editCancel').onclick = () => { editor.classList.remove('show'); edit = null; };
+const finishCropDrag = e => { if(cropDrag?.id === e.pointerId) cropDrag=null; };
+for(const name of ['pointerup','pointercancel','lostpointercapture']) editFrame.addEventListener(name,finishCropDrag);
+function closeEditor() { editor.classList.remove('show'); edit=null; cropDrag=null; }
+document.getElementById('editFit').onclick = () => { if(edit){edit.rect=fullCrop();drawEdit();} };
+document.getElementById('editReset').onclick = () => { if(edit){edit.rect={...edit.initial};drawEdit();} };
+document.getElementById('editCancel').onclick = closeEditor;
 document.getElementById('editOk').onclick = async () => {
-  const s = state[edit.key];
-  await saveSlot(edit.key, { ...s, ox: edit.ox, oy: edit.oy, z: edit.z });
-  editor.classList.remove('show');
-  edit = null;
-  render();
+  if (!edit) return;
+  const { key, rect } = edit;
+  try { await saveSlot(key, { ...state[key], crop: {...rect} }); closeEditor(); render(); }
+  catch(error) { console.error(error); alert('切り抜き範囲を保存できませんでした。'); }
 };
 
 // ============================================================
-// まとめ画像（12か月分を1枚の画像にする）
+// 季節別のまとめ画像
 // ============================================================
 const C = {
   margin: 40, gap: 20, cellW: 340, head: 50, picH: 300, nameH: 56, pad: 12, top: 130, bottom: 50, slotGap: 8,
 };
 
-async function makeSummary() {
-  // 画像に使うフォントの読み込みを待つ
+// 季節ごとの2×2配置。元の画像枠の縦横比は slotSize() のまま。
+const SUMMARY_SEASONS = [
+  { id: 'spring', label: '春', months: [3, 4, 5] },
+  { id: 'summer', label: '夏', months: [6, 7, 8] },
+  { id: 'autumn', label: '秋', months: [9, 10, 11], rowMonths: [[9], [10, 11]] },
+  { id: 'winter', label: '冬', months: [1, 2, 12], rowMonths: [[1, 2], [12]] },
+];
+
+// 編集画面と同じ季節配色を利用する。
+function summaryPalette(season) {
+  const button = document.querySelector('.month-add[data-season="' + season + '"]');
+  const fallback = {
+    spring: ['#fce2eb', '#f3cadb', '#87445d', '#b7597d'],
+    summer: ['#fff0c4', '#f2df9f', '#785711', '#a67919'],
+    autumn: ['#f9e2cb', '#efd0b2', '#874c29', '#b56a33'],
+    winter: ['#dceefa', '#c6e1f3', '#335e7c', '#457fa7'],
+  }[season];
+  const css = button ? getComputedStyle(button) : null;
+  const color = (key, i) => css?.getPropertyValue('--season-' + key).trim() || fallback[i];
+  return { bg: color('bg', 0), border: color('border', 1), text: color('text', 2), accent: color('accent', 3) };
+}
+
+// 編集画面で使っているLucide SVGをCanvasにも同じ形で描く。
+function drawSummaryIcon(ctx, season, x, y, size, color) {
+  const svg = new DOMParser().parseFromString(
+    '<svg xmlns="http://www.w3.org/2000/svg">' + MONTH_LABEL_ICONS[season] + '</svg>', 'image/svg+xml'
+  ).documentElement;
+  ctx.save();
+  ctx.translate(x + size / 2, y + size / 2);
+  if (season === 'winter') ctx.rotate(Math.PI / 6);
+  ctx.scale(size / 24, size / 24);
+  ctx.translate(-12, -12);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const el of svg.children) {
+    if (el.localName === 'path') ctx.stroke(new Path2D(el.getAttribute('d')));
+    else if (el.localName === 'circle') {
+      ctx.beginPath();
+      ctx.arc(+el.getAttribute('cx'), +el.getAttribute('cy'), +el.getAttribute('r'), 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (el.localName === 'line') {
+      ctx.beginPath();
+      ctx.moveTo(+el.getAttribute('x1'), +el.getAttribute('y1'));
+      ctx.lineTo(+el.getAttribute('x2'), +el.getAttribute('y2'));
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+async function makeSummary(groupInfo) {
   await document.fonts.load('800 40px "M PLUS 1p"');
   await document.fonts.load('700 18px "M PLUS 1p"');
 
-  const css = getComputedStyle(document.documentElement);
-  const col = n => css.getPropertyValue(n).trim();
   const cellH = C.head + C.picH + C.nameH + C.pad;
-  const rows = packRows(UNITS);
-  const W = C.margin * 2 + monthWidth(UNITS);
-  const H = C.top + cellH * rows.length + C.gap * (rows.length - 1) + C.bottom;
+  const cap = 4;
+  const panelPad = 24, panelHead = 76;
+  const innerW = monthWidth(cap);
+  const panelW = innerW + 2 * panelPad;
+  const group = {
+    ...groupInfo,
+    rows: groupInfo.rowMonths
+      ? groupInfo.rowMonths.map(row => row.map(m => MONTHS.find(month => month.m === m)))
+      : packRows(cap, groupInfo.months.map(m => MONTHS.find(month => month.m === m))),
+    palette: summaryPalette(groupInfo.id),
+  };
+  const rowCount = group.rows.length;
+  const panelH = panelHead + rowCount * cellH + (rowCount - 1) * C.gap + panelPad;
+  const W = C.margin * 2 + panelW;
+  const H = C.top + panelH + C.bottom;
 
-  // それぞれの月のマスをどこに置くか決める（段が埋まらないときは真ん中に寄せる）
-  const places = [];
-  rows.forEach((row, r) => {
-    const units = row.reduce((sum, mo) => sum + mo.mons.length, 0);
-    let x = C.margin + (monthWidth(UNITS) - monthWidth(units)) / 2;
-    const y = C.top + r * (cellH + C.gap);
-    for (const month of row) {
-      const boxW = monthWidth(month.mons.length);
-      places.push({ month, x, y, boxW });
-      x += boxW + C.gap;
-    }
-  });
-
-  // なるべく大きく描く。ただし X は縦横 4096 ピクセルより大きい画像を自動で縮めて
-  // ぼやけるので、縦がそれを超えない倍率にする
-  const S = Math.min(2, 4096 / H);
+  // Xの画像サイズ上限を縦横ともに考慮。
+  const S = 4096 / Math.max(W, H);
   const cv = document.createElement('canvas');
-  cv.width = Math.round(W * S); cv.height = Math.round(H * S);
+  cv.width = Math.round(W * S);
+  cv.height = Math.round(H * S);
   const ctx = cv.getContext('2d');
   ctx.scale(S, S);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
-  // 背景とタイトル
-  ctx.fillStyle = col('--bg');
+  ctx.fillStyle = '#fff8e8';
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = col('--accent');
-  ctx.font = '800 48px "M PLUS 1p"';
+  ctx.fillStyle = '#38692c';
+  ctx.font = '800 62px "M PLUS 1p"';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${YEAR} 採用個体カレンダー`, W / 2, C.top / 2 + 6);
 
-  for (const { month: { m, mons }, x, y, boxW } of places) {
-    // マスの背景
-    roundRect(ctx, x, y, boxW, cellH, 18);
-    ctx.fillStyle = col('--card'); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = col('--line'); ctx.stroke();
+  const places = [];
+  {
+    const { palette } = group;
+    const gx = C.margin;
+    const gy = C.top;
+    roundRect(ctx, gx, gy, panelW, panelH, 26);
+    ctx.fillStyle = palette.bg;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = palette.border;
+    ctx.stroke();
 
-    // 「○月」
-    ctx.fillStyle = col('--accent');
+    const headingY = gy + panelHead / 2;
+    drawSummaryIcon(ctx, group.id, gx + panelPad + 4, headingY - 19, 38, palette.accent);
+    ctx.font = '800 38px "M PLUS 1p"';
+    ctx.fillStyle = palette.text;
+    ctx.textAlign = 'left';
+    ctx.fillText(group.label, gx + panelPad + 54, headingY);
+    ctx.font = '700 23px "M PLUS 1p"';
+    ctx.textAlign = 'right';
+    ctx.fillText(group.months.map(m => m + '月').join('・'), gx + panelW - panelPad, headingY);
+
+    group.rows.forEach((row, r) => {
+      const units = row.reduce((sum, month) => sum + month.mons.length, 0);
+      let x = gx + panelPad + (innerW - monthWidth(units)) / 2;
+      const y = gy + panelHead + r * (cellH + C.gap);
+      for (const month of row) {
+        const boxW = monthWidth(month.mons.length);
+        places.push({ month, x, y, boxW, palette });
+        x += boxW + C.gap;
+      }
+    });
+  }
+
+  for (const { month: { m, mons }, x, y, boxW, palette } of places) {
+    roundRect(ctx, x, y, boxW, cellH, 18);
+    ctx.fillStyle = '#fffdf6';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = palette.border;
+    ctx.stroke();
+
+    ctx.fillStyle = palette.text;
     ctx.font = '800 28px "M PLUS 1p"';
     ctx.textAlign = 'left';
     ctx.fillText(`${m}月`, x + 16, y + C.head / 2 + 6);
-    // 「○月」の横に季節のマーク
-    const monthW = ctx.measureText(`${m}月`).width;
-    drawSeason(ctx, m, x + 16 + monthW + 6, y + C.head / 2 + 6 - 11, 22);
 
     // ポケモンごとの枠
     const sw = slotSize(mons.length).w;
@@ -823,13 +1380,13 @@ async function makeSummary() {
 
       ctx.save();
       roundRect(ctx, sx, sy, sw, C.picH, 12);
-      ctx.fillStyle = col('--slot'); ctx.fill();
+      ctx.fillStyle = palette.bg; ctx.fill();
       ctx.clip();
       if (s.none) {
         // ページと同じ見た目：灰色の背景に濃い × と「採用なし」
-        ctx.fillStyle = col('--none-bg');
+        ctx.fillStyle = '#f2efe4';
         ctx.fillRect(sx, sy, sw, C.picH);
-        ctx.fillStyle = col('--text');
+        ctx.fillStyle = '#3b502d';
         ctx.font = `800 ${Math.min(120, sw * 0.8)}px "M PLUS 1p"`;
         ctx.textAlign = 'center';
         ctx.fillText('×', sx + sw / 2, sy + C.picH / 2 - 10);
@@ -838,10 +1395,19 @@ async function makeSummary() {
       } else if (s.url) {
         const img = await loadImage(s.url);
         // 選んだ「見せる部分」の通りに入れる
-        const p = placement(img.width, img.height, sw, C.picH, s);
-        ctx.drawImage(img, sx + p.left, sy + p.top, p.dw, p.dh);
+        if (s.crop) {
+          const iw=img.naturalWidth, ih=img.naturalHeight;
+          const c=s.crop;
+          const cw=c.w*iw, ch=c.h*ih;
+          const scale=Math.min(sw/cw,C.picH/ch);
+          const dw=cw*scale, dh=ch*scale;
+          ctx.drawImage(img,c.x*iw,c.y*ih,cw,ch,sx+(sw-dw)/2,sy+(C.picH-dh)/2,dw,dh);
+        } else {
+          const p = placement(img.width, img.height, sw, C.picH, s);
+          ctx.drawImage(img, sx + p.left, sy + p.top, p.dw, p.dh);
+        }
       } else {
-        ctx.fillStyle = col('--muted');
+        ctx.fillStyle = palette.accent;
         ctx.font = '700 18px "M PLUS 1p"';
         ctx.textAlign = 'center';
         ctx.fillText('―', sx + sw / 2, sy + C.picH / 2);
@@ -849,19 +1415,59 @@ async function makeSummary() {
       ctx.restore();
 
       // 名前（長いときは2行にする）
-      ctx.fillStyle = col('--text');
+      ctx.fillStyle = '#3b502d';
       ctx.textAlign = 'center';
       drawName(ctx, name, sx + sw / 2, sy + C.picH + C.nameH / 2, sw);
     }
   }
 
-  // X に載せられる大きさ（5MB）に収まるよう、JPEG の画質を少しずつ下げる
-  let quality = 0.92, blob;
-  do {
-    blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', quality));
-    quality -= 0.08;
-  } while (blob.size > 4.8 * 1024 * 1024 && quality > 0.5);
-  return blob;
+  try { return await encodeForX(cv); }
+  finally { cv.width = 1; cv.height = 1; }
+}
+
+// X投稿向け: 5MB以下でPNGを優先し、必要な場合だけJPEGにする。
+const X_MAX_IMAGE_BYTES = 5_000_000;
+function encodeCanvas(canvas, type, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (!blob || blob.type !== type) reject(new Error('画像のエンコードに失敗しました'));
+      else resolve(blob);
+    }, type, quality);
+  });
+}
+async function encodeForX(canvas) {
+  const png = await encodeCanvas(canvas, 'image/png');
+  if (png.size <= X_MAX_IMAGE_BYTES) return png;
+  let source = canvas;
+  try {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const maximum = await encodeCanvas(source, 'image/jpeg', 1);
+      if (maximum.size <= X_MAX_IMAGE_BYTES) return maximum;
+      let best = await encodeCanvas(source, 'image/jpeg', 0);
+      if (best.size <= X_MAX_IMAGE_BYTES) {
+        let low = 0, high = 1000;
+        while (high - low > 1) {
+          const mid = Math.floor((low + high) / 2);
+          const candidate = await encodeCanvas(source, 'image/jpeg', mid / 1000);
+          if (candidate.size <= X_MAX_IMAGE_BYTES) { best = candidate; low = mid; }
+          else high = mid;
+        }
+        return best;
+      }
+      if (source !== canvas) { source.width = 1; source.height = 1; }
+      const ratio = Math.pow(0.8, attempt + 1);
+      source = document.createElement('canvas');
+      source.width = Math.max(1, Math.floor(canvas.width * ratio));
+      source.height = Math.max(1, Math.floor(canvas.height * ratio));
+      const ctx = source.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, 0, 0, source.width, source.height);
+    }
+    throw new Error('5MB以内の画像を生成できませんでした');
+  } finally {
+    if (source !== canvas) { source.width = 1; source.height = 1; }
+  }
 }
 
 // 角の丸い四角の形を作る
@@ -895,22 +1501,48 @@ function drawName(ctx, name, cx, cy, maxW) {
 }
 
 // まとめ画像の画面を開く
-let exportBlob = null;
+let exportItems = [];
+let activeExport = 0;
 const exporter = document.getElementById('exporter');
+const exportTabs = document.getElementById('exportTabs');
+function clearExports() {
+  document.getElementById('exportImg').removeAttribute('src');
+  document.getElementById('exportSave').removeAttribute('href');
+  for(const item of exportItems) URL.revokeObjectURL(item.url);
+  exportItems=[];
+  exportTabs.replaceChildren();
+}
+function showExport(index) {
+  const item=exportItems[index];
+  if (!item) return;
+  activeExport=index;
+  document.getElementById('exportImg').src=item.url;
+  document.getElementById('exportImg').alt=item.label+'のまとめ画像';
+  document.getElementById('exportSave').href=item.url;
+  document.getElementById('exportSave').download=exportImageName(item.blob,item.id);
+  [...exportTabs.children].forEach((tab,i)=>{tab.classList.toggle('active',i===index);tab.setAttribute('aria-pressed',String(i===index));});
+}
 document.getElementById('makeImage').onclick = async () => {
-  const btn = document.getElementById('makeImage');
-  btn.disabled = true; btn.textContent = '作っています…';
+  const btn=document.getElementById('makeImage');
+  btn.disabled=true;
+  clearExports();
   try {
-    exportBlob = await makeSummary();
-    const url = URL.createObjectURL(exportBlob);
-    document.getElementById('exportImg').src = url;
-    document.getElementById('exportSave').href = url;
-    document.getElementById('exportSave').download = IMAGE_NAME;
-    document.getElementById('exportNote').textContent = '保存できないときは、画像を長押しして「写真に保存」';
+    for (let i=0;i<SUMMARY_SEASONS.length;i++) {
+      const group=SUMMARY_SEASONS[i];
+      btn.textContent='作成中… '+(i+1)+'/4';
+      const blob=await makeSummary(group);
+      exportItems.push({...group,blob,url:URL.createObjectURL(blob)});
+      const tab=document.createElement('button');
+      tab.type='button'; tab.className='export-tab'; tab.textContent=group.label;
+      const palette=summaryPalette(group.id);
+      tab.style.background=palette.bg;tab.style.color=palette.text;
+      tab.onclick=()=>showExport(i);exportTabs.append(tab);
+    }
+    showExport(0);
     exporter.classList.add('show');
-  } finally {
-    btn.disabled = false; btn.textContent = '🖼 まとめ画像を作る';
-  }
+  } catch(error) {
+    clearExports();console.error(error);alert('まとめ画像を作成できませんでした。');
+  } finally {btn.disabled=false;btn.textContent='まとめ画像を作成';}
 };
 // 投稿する文章（本文 ＋ タグ）を作る
 function postText() {
@@ -923,23 +1555,19 @@ function postText() {
 
 // 「𝕏 に投稿する」ボタン
 document.getElementById('exportShare').onclick = async () => {
-  const file = new File([exportBlob], IMAGE_NAME, { type: 'image/jpeg' });
-
-  // スマホなど：共有メニューに画像と文章を渡す → メニューで X を選ぶ
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: postText() }); }
-    catch (e) { /* 共有をやめたときは何もしない */ }
+  if (exportItems.length !== 4) return;
+  const files=exportItems.map(item=>new File([item.blob],exportImageName(item.blob,item.id),{type:item.blob.type}));
+  if (navigator.canShare && navigator.canShare({files})) {
+    try { await navigator.share({files,text:postText()}); }
+    catch(error) {
+      if (error.name!=='AbortError') alert('共有できませんでした。春夏秋冬を個別に保存し、Xで4枚添付してください。');
+    }
     return;
   }
-
-  // パソコンなど共有メニューが使えないとき：
-  // 画像を保存してから、文章が入った X の投稿画面を開く（画像は自分で添付する）
-  document.getElementById('exportSave').click();
-  window.open('https://x.com/intent/post?text=' + encodeURIComponent(postText()), '_blank');
-  document.getElementById('exportNote').textContent =
-    '画像を保存しました。開いた X の投稿画面で、画像のボタンから保存した画像を添付してね';
+  alert('4枚の一括共有に非対応です。各季節を保存し、Xの投稿画面に4枚添付してください。');
+  window.open('https://x.com/intent/post?text='+encodeURIComponent(postText()),'_blank');
 };
-document.getElementById('exportClose').onclick = () => exporter.classList.remove('show');
+document.getElementById('exportClose').onclick = () => { exporter.classList.remove('show');clearExports(); };
 
 // ============================================================
 // はじめに：保存してあるものを読み込んで画面を作る
@@ -954,6 +1582,7 @@ document.getElementById('exportClose').onclick = () => exporter.classList.remove
       state[key] = {
         img: v.img, none: v.none, w: v.w, h: v.h,
         ox: v.ox ?? DEFAULT_POS.ox, oy: v.oy ?? DEFAULT_POS.oy, z: v.z ?? DEFAULT_POS.z,
+        crop: v.crop ?? null,
         url: v.img ? URL.createObjectURL(v.img) : null,
       };
     }
