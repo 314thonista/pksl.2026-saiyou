@@ -311,32 +311,38 @@
     background: transparent;
     padding: 8px 10px 10px;
   }
-  .month h2 { flex: 0 0 auto; }
   .month h2 {
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
-    gap: 10px;
     margin: 0;
-    color: var(--ui-text);
     font-size: 13px;
     line-height: 28px;
   }
-  .month.empty h2 { color: var(--ui-muted); }
   .month-add {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border: 0;
-    background: transparent;
-    color: #78a8ff;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 74px;
+    min-height: 34px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: #34363e;
+    color: #e6e7ed;
     font: inherit;
-    font-size: 22px;
-    line-height: 1;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
     cursor: pointer;
-    padding: 0;
+    padding: 6px 10px;
+    touch-action: manipulation;
   }
+  .month.empty .month-add { color: var(--ui-muted); background: #2c2e36; }
+  .month-add .add-icon { color: #b0b2bf; font-size: 18px; line-height: 1; font-weight: 400; }
+  .month-add:active { background: #42454f; }
+  .month-add:focus-visible { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
   .slots {
     display: flex;
     flex: 1 1 auto;
@@ -783,11 +789,16 @@ function render() {
     monthTabs.get(m).classList.toggle('empty', !hasPhotos);
 
     const heading = document.createElement('h2');
-    heading.append(document.createTextNode(m + '月'));
     const add = document.createElement('button');
     add.type = 'button';
     add.className = 'month-add';
-    add.textContent = '＋';
+    const monthLabel = document.createElement('span');
+    monthLabel.textContent = m + '月';
+    const addIcon = document.createElement('span');
+    addIcon.className = 'add-icon';
+    addIcon.textContent = '+';
+    addIcon.setAttribute('aria-hidden', 'true');
+    add.append(monthLabel, addIcon);
     add.setAttribute('aria-label', m + '月のポケモンを追加・編集');
     add.addEventListener('click', () => openMonthPicker(m));
     heading.append(add);
