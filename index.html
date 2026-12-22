@@ -496,16 +496,78 @@
   .export-tab.active { border-color: currentColor; }
   #exportImg { flex: 0 1 auto; min-height: 0; max-height: calc(100dvh - 240px); object-fit: contain; }
   #exporter .row { flex-shrink: 0; }
+
+  .title-row { display: grid; grid-template-columns: 36px minmax(0,1fr) 36px; align-items: center; }
+  .title-row h1 { grid-column: 2; }
+  .about-open { grid-column: 3; display: grid; place-items: center; width: 36px; height: 36px; border: 0; background: transparent; color: var(--ui-muted); padding: 0; cursor: pointer; }
+  #aboutDialog { width: min(92vw, 480px); max-height: 85vh; max-height: 85dvh; overflow: auto; margin: auto; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-card); color: var(--ui-text); padding: 20px; font: inherit; font-size: 13px; line-height: 1.7; }
+  #aboutDialog::backdrop { background: rgba(35,47,24,.55); }
+  .about-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .about-title h2 { margin: 0; font-size: 18px; color: #38692c; }
+  #aboutClose { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 8px; background: #e0f0c7; color: #355d28; font: inherit; font-size: 22px; cursor: pointer; }
+  #aboutDialog section { border-top: 1px solid var(--ui-line); padding-top: 12px; margin-top: 14px; }
+  #aboutDialog h3 { margin: 0 0 6px; font-size: 14px; }
+  #aboutDialog p { margin: 6px 0; font-weight: 500; }
+  #aboutDialog .rights-line { font-size: 11px; color: var(--ui-muted); }
+  #aboutDialog a { color: #38692c; text-decoration: underline; overflow-wrap: anywhere; }
+  #aboutDialog summary { cursor: pointer; color: #38692c; }
+  #aboutDialog pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10px; font-weight: 400; }
+  .about-open:focus-visible, #aboutClose:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>2026 採用個体カレンダー</h1>
+  <div class="title-row">
+    <h1>2026 採用個体カレンダー</h1>
+    <button type="button" id="aboutOpen" class="about-open" aria-label="このツールについて" aria-haspopup="dialog" aria-controls="aboutDialog"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none"/></svg></button>
+  </div>
   <nav class="month-nav" id="monthNav" aria-label="月を選択"></nav>
 </header>
 
 <main class="grid" id="grid" aria-label="月別採用個体"></main>
+
+<dialog id="aboutDialog" aria-labelledby="aboutTitle">
+  <div class="about-title"><h2 id="aboutTitle">このツールについて</h2><button type="button" id="aboutClose" aria-label="閉じる">×</button></div>
+  <section>
+    <h3>非公式ファンツールについて</h3>
+    <p>本ツールは『Pokémon Sleep（ポケモンスリープ）』のファン活動の一環として、個人が制作した非公式のファンツールです。</p>
+    <p>株式会社ポケモン、任天堂株式会社、株式会社クリーチャーズ、株式会社ゲームフリーク、株式会社SELECT BUTTONおよびその他の公式関係者とは一切関係ありません。</p>
+    <p>本ツールおよび生成画像に含まれるゲームの画像、キャラクター、名称等に関する著作権・商標権その他の権利は、それぞれの権利者に帰属します。</p>
+    <p class="rights-line">©Pokémon/Nintendo/Creatures/GAME FREAK<br>Pokémon Sleep is developed by SELECT BUTTON inc.</p>
+    <p><a href="https://www.pokemonsleep.net/" target="_blank" rel="noopener noreferrer">Pokémon Sleep 公式サイト</a></p>
+  </section>
+  <section>
+    <h3>制作・開発</h3>
+    <p>原作者：◎<br>改良・開発：◎</p>
+    <p><a href="https://github.com/akirahaan-blip/pksl.2026-saiyou" target="_blank" rel="noopener noreferrer">オリジナルのソースコード</a><br><a href="https://github.com/314thonista/pksl.2026-saiyou" target="_blank" rel="noopener noreferrer">改良版のソースコード</a></p>
+  </section>
+  <section>
+    <h3>使用素材・ライセンス</h3>
+    <p><a href="https://lucide.dev/" target="_blank" rel="noopener noreferrer">Lucide Icons</a> — ISC License（一部 Feather / MIT）</p>
+    <details><summary>アイコンのライセンス原文</summary><pre>ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+</pre></details>
+    <p><a href="https://github.com/googlefonts/MPLUS_1P" target="_blank" rel="noopener noreferrer">M PLUS 1p</a> — SIL Open Font License 1.1</p>
+  </section>
+  <section>
+    <h3>画像データについて</h3>
+    <p>登録したスクリーンショットはお使いのブラウザ内に保存され、本ツールのサーバーにはアップロードされません。共有・投稿する際は、ご自身で公開内容をご確認ください。</p>
+  </section>
+</dialog>
 
 <div class="bottom-bar">
   <button class="btn" id="makeImage">まとめ画像を作成</button>
@@ -568,6 +630,14 @@
 </div>
 
 <script>
+const aboutDialog = document.getElementById('aboutDialog');
+document.getElementById('aboutOpen').addEventListener('click', () => aboutDialog.showModal());
+document.getElementById('aboutClose').addEventListener('click', () => aboutDialog.close());
+aboutDialog.addEventListener('click', event => {
+  if (event.target !== aboutDialog) return;
+  const rect = aboutDialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) aboutDialog.close();
+});
 // ============================================================
 // 月ごとのポケモン（2026年に実装されたもの）
 // 名前を変えたいときは、ここだけ書き換えればよい
