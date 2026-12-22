@@ -504,7 +504,8 @@
   #aboutDialog::backdrop { background: rgba(35,47,24,.55); }
   .about-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .about-title h2 { margin: 0; font-size: 18px; color: #38692c; }
-  #aboutClose { width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 8px; background: #e0f0c7; color: #355d28; font: inherit; font-size: 22px; cursor: pointer; }
+  #aboutClose { display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; padding: 0; margin: 0; flex: 0 0 36px; border: 0; border-radius: 8px; background: #e0f0c7; color: #355d28; cursor: pointer; }
+  #aboutClose svg { display: block; pointer-events: none; }
   #aboutDialog section { border-top: 1px solid var(--ui-line); padding-top: 12px; margin-top: 14px; }
   #aboutDialog h3 { margin: 0 0 6px; font-size: 14px; }
   #aboutDialog p { margin: 6px 0; font-weight: 500; }
@@ -528,7 +529,7 @@
 <main class="grid" id="grid" aria-label="月別採用個体"></main>
 
 <dialog id="aboutDialog" aria-labelledby="aboutTitle">
-  <div class="about-title"><h2 id="aboutTitle">このツールについて</h2><button type="button" id="aboutClose" aria-label="閉じる">×</button></div>
+  <div class="about-title"><h2 id="aboutTitle">このツールについて</h2><button type="button" id="aboutClose" aria-label="閉じる"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <section>
     <h3>非公式ファンツールについて</h3>
     <p>本ツールは『Pokémon Sleep（ポケモンスリープ）』のファン活動の一環として、個人が制作した非公式のファンツールです。</p>
@@ -1382,7 +1383,7 @@ async function makeSummary(groupInfo) {
       roundRect(ctx, sx, sy, sw, C.picH, 12);
       ctx.fillStyle = palette.bg; ctx.fill();
       ctx.clip();
-      if (s.none) {
+      if (s.none || !s.url) {
         // ページと同じ見た目：灰色の背景に濃い × と「採用なし」
         ctx.fillStyle = '#f2efe4';
         ctx.fillRect(sx, sy, sw, C.picH);
@@ -1392,7 +1393,7 @@ async function makeSummary(groupInfo) {
         ctx.fillText('×', sx + sw / 2, sy + C.picH / 2 - 10);
         ctx.font = '700 18px "M PLUS 1p"';
         ctx.fillText('採用なし', sx + sw / 2, sy + C.picH / 2 + Math.min(60, sw * 0.4) + 6);
-      } else if (s.url) {
+      } else {
         const img = await loadImage(s.url);
         // 選んだ「見せる部分」の通りに入れる
         if (s.crop) {
@@ -1406,11 +1407,6 @@ async function makeSummary(groupInfo) {
           const p = placement(img.width, img.height, sw, C.picH, s);
           ctx.drawImage(img, sx + p.left, sy + p.top, p.dw, p.dh);
         }
-      } else {
-        ctx.fillStyle = palette.accent;
-        ctx.font = '700 18px "M PLUS 1p"';
-        ctx.textAlign = 'center';
-        ctx.fillText('―', sx + sw / 2, sy + C.picH / 2);
       }
       ctx.restore();
 
